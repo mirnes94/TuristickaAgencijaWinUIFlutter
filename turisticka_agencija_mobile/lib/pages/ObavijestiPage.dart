@@ -21,7 +21,6 @@ class _ObavijestiPageState extends State<ObavijestiPage> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     _korisniciProvider = context.read<KorisniciProvider>();
     _obavijestiProvider = context.read<ObavijestiProvider>();

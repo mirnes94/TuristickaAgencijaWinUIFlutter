@@ -22,7 +22,6 @@ namespace TuristickaAgencija.WinUI.Ocjene
 
         private async void frmOcjene_Load(object sender, EventArgs e)
         {
-           //await LoadGradovi();
            await LoadPutovanja();
         }
 
@@ -45,7 +44,6 @@ namespace TuristickaAgencija.WinUI.Ocjene
         {
 
             var result = await _gradoviService.Get<List<Model.Gradovi>>(null);
-            //result.Insert(0, new Model.Gradovi());
             cmbPutovanje.DataSource = result;
             cmbPutovanje.DisplayMember = "NazivGrada";
             cmbPutovanje.ValueMember = "Id";

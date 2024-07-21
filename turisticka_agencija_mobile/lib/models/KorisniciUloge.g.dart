@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'KorisniciUloge.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 KorisniciUloge _$KorisniciUlogeFromJson(Map<String, dynamic> json) =>
     KorisniciUloge(

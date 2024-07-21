@@ -193,7 +193,6 @@ class RezervacijaDetaljiPage extends StatelessWidget {
     try {
       paymentIntent =
           await createPaymentIntent(iznosUplateController.text, 'USD');
-      //Payment sheet
       await Stripe.instance.initPaymentSheet(
           paymentSheetParameters: SetupPaymentSheetParameters(
               paymentIntentClientSecret: paymentIntent!['client_secret'],
@@ -202,10 +201,8 @@ class RezervacijaDetaljiPage extends StatelessWidget {
               googlePay: false,
               style: ThemeMode.dark,
               testEnv: true,
-              //googlePay: const PaymentSheetGooglePay(testEnv: true,currencyCode:"USD",merchantCountryCode: "123"),
               merchantDisplayName: 'Visa'));
       print("payment sheet created");
-      //display payment sheet
       displayPaymentSheet();
 
       print("after payment sheet presented");

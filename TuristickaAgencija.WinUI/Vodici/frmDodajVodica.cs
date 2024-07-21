@@ -153,7 +153,6 @@ namespace TuristickaAgencija.WinUI.Vodici
 
         static bool IsNumber(string input)
         {
-            // Koristi regex za proveru
             string pattern = @"^\d+$";
             return Regex.IsMatch(input, pattern);
         }

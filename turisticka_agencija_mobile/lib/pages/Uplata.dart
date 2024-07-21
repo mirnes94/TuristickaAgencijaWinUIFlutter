@@ -124,7 +124,6 @@ class _UplataState extends State<Uplata> {
   Future<void> makePayment(String iznosUplate) async {
     try {
       paymentIntent = await createPaymentIntent(iznosUplate, 'USD');
-      //Payment sheet
       await Stripe.instance.initPaymentSheet(
           paymentSheetParameters: SetupPaymentSheetParameters(
               paymentIntentClientSecret: paymentIntent!['client_secret'],
@@ -133,10 +132,8 @@ class _UplataState extends State<Uplata> {
               googlePay: false,
               style: ThemeMode.dark,
               testEnv: true,
-              //googlePay: const PaymentSheetGooglePay(testEnv: true,currencyCode:"USD",merchantCountryCode: "123"),
               merchantDisplayName: 'Visa'));
       print("payment sheet created");
-      //display payment sheet
       displayPaymentSheet();
 
       print("after payment sheet presented");

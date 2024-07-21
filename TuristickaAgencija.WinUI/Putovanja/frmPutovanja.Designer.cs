@@ -3,15 +3,8 @@ namespace TuristickaAgencija.WinUI.Putovanja
 {
     partial class frmPutovanja
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -23,10 +16,6 @@ namespace TuristickaAgencija.WinUI.Putovanja
 
         #region Windows Form Designer generated code
 
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
             this.groupBox1 = new System.Windows.Forms.GroupBox();
@@ -37,9 +26,6 @@ namespace TuristickaAgencija.WinUI.Putovanja
             this.groupBox1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvPutovanja)).BeginInit();
             this.SuspendLayout();
-            // 
-            // groupBox1
-            // 
             this.groupBox1.Controls.Add(this.dgvPutovanja);
             this.groupBox1.Location = new System.Drawing.Point(12, 102);
             this.groupBox1.Name = "groupBox1";
@@ -47,9 +33,6 @@ namespace TuristickaAgencija.WinUI.Putovanja
             this.groupBox1.TabIndex = 0;
             this.groupBox1.TabStop = false;
             this.groupBox1.Text = "Putovanja";
-            // 
-            // dgvPutovanja
-            // 
             this.dgvPutovanja.AllowUserToAddRows = false;
             this.dgvPutovanja.AllowUserToDeleteRows = false;
             this.dgvPutovanja.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
@@ -64,35 +47,23 @@ namespace TuristickaAgencija.WinUI.Putovanja
             this.dgvPutovanja.Size = new System.Drawing.Size(744, 225);
             this.dgvPutovanja.TabIndex = 0;
             this.dgvPutovanja.MouseDoubleClick += new System.Windows.Forms.MouseEventHandler(this.dgvPutovanja_MouseDoubleClick);
-            // 
-            // cmbGradovi
-            // 
             this.cmbGradovi.FormattingEnabled = true;
             this.cmbGradovi.Location = new System.Drawing.Point(15, 53);
             this.cmbGradovi.Name = "cmbGradovi";
             this.cmbGradovi.Size = new System.Drawing.Size(203, 23);
             this.cmbGradovi.TabIndex = 3;
             this.cmbGradovi.SelectedIndexChanged += new System.EventHandler(this.cmbGradovi_SelectedIndexChanged);
-            // 
-            // Destinacija
-            // 
             this.Destinacija.AutoSize = true;
             this.Destinacija.Location = new System.Drawing.Point(15, 35);
             this.Destinacija.Name = "Destinacija";
             this.Destinacija.Size = new System.Drawing.Size(64, 15);
             this.Destinacija.TabIndex = 6;
             this.Destinacija.Text = "Destinacija";
-            // 
-            // ID
-            // 
             this.ID.DataPropertyName = "ID";
             this.ID.HeaderText = "ID";
             this.ID.Name = "ID";
             this.ID.ReadOnly = true;
             this.ID.Visible = false;
-            // 
-            // frmPutovanja
-            // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(771, 351);

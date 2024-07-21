@@ -8,7 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using TuristickaAgencija.Model;
-using TuristickaAgencija.WebAPI.Services.Uplate;
+using TuristickaAgencija.Services.Uplate;
 
 namespace TuristickaAgencija.WebAPI.Controllers
 {
@@ -18,13 +18,6 @@ namespace TuristickaAgencija.WebAPI.Controllers
     [Authorize]
     public class ReportController : Controller
     {
-        /*
-        private readonly IWebHostEnvironment _webHostEnvironment;
-
-        public ReportController(IWebHostEnvironment webHostEnvironment)
-        {
-            _webHostEnvironment = webHostEnvironment;   
-        }*/
         
         private readonly IUplateService _uplateService;
 
@@ -33,7 +26,6 @@ namespace TuristickaAgencija.WebAPI.Controllers
         {
             _uplateService = uplateService;
         }
-        // GET: ReportController
         [HttpGet]
         public IActionResult Index()
         {
@@ -44,21 +36,9 @@ namespace TuristickaAgencija.WebAPI.Controllers
         public ActionResult PrintUplate(int mjesec)
         {
             List<Uplate> listaUplata = _uplateService.GetByMonth(mjesec);
-            /*
-            List<Uplate> tempUplate = new List<Uplate>();
-
-            for(int i=1;i<=listaUplata.Count();i++)
-            {
-                if (listaUplata[i].DatumUplate.Month == mjesec)
-                {
-                    tempUplate.Add(listaUplata[i]);
-                }
-                
-            }*/
 
             UplateReport rpt = new UplateReport(_uplateService);
            return File(rpt.Report(listaUplata),"application/pdf");
-           //return View();
         }
        
 

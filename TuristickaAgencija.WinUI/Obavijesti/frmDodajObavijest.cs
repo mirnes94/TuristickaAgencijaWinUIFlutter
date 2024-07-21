@@ -97,21 +97,18 @@ namespace TuristickaAgencija.WinUI.Obavijesti
         {
             bool valid = true;
 
-            // Provjera txtNazivObavijesti
             if (string.IsNullOrWhiteSpace(txtNazivObavijesti.Text))
             {
                 errorProvider1.SetError(txtNazivObavijesti, "Obavezno polje");
                 valid = false;
             }
 
-            // Provjera txtSadrzajObavijesti
             if (string.IsNullOrWhiteSpace(txtSadrzajObavijesti.Text))
             {
                 errorProvider1.SetError(txtSadrzajObavijesti, "Obavezno polje");
                 valid = false;
             }
 
-            // Provjera cmbKorisnik
             if (string.IsNullOrEmpty(cmbKorisnik.Text))
             {
                 errorProvider1.SetError(cmbKorisnik, "Obavezno polje");

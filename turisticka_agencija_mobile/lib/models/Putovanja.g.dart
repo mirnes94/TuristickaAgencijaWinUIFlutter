@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'Putovanja.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 Putovanja _$PutovanjaFromJson(Map<String, dynamic> json) => Putovanja(
       brojMjesta: json['brojMjesta'] as int,

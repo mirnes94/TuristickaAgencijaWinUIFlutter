@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'ListaZelja.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 ListaZelja _$ListaZeljaFromJson(Map<String, dynamic> json) => ListaZelja(
       id: json['id'] as int,

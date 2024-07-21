@@ -48,7 +48,6 @@ abstract class BaseProvider<T> with ChangeNotifier {
 
     if (isValidResponseCode(response)) {
       return response.statusCode;
-      //return data.map((x) => fromJson(x)).cast<T>().toList();
     } else {
       return 0;
     }
@@ -66,7 +65,6 @@ abstract class BaseProvider<T> with ChangeNotifier {
     if (isValidResponseCode(response)) {
       var data = jsonDecode(response.body);
       return const JsonDecoder().convert(response.body) as List;
-      //return data.map((x) => fromJson(x)).cast<T>().toList();
     } else {
       throw Exception("Exception... handle this gracefully");
     }
@@ -158,7 +156,6 @@ abstract class BaseProvider<T> with ChangeNotifier {
     var headers = {
       "Content-Type": "application/json",
        HttpHeaders.authorizationHeader: basicAuth
-      //"Authorization": basicAuth
     };
     print(headers);
     return headers;

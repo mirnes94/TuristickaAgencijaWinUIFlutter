@@ -3,15 +3,8 @@ namespace TuristickaAgencija.WinUI.Komentari
 {
     partial class frmKomentari
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -23,10 +16,6 @@ namespace TuristickaAgencija.WinUI.Komentari
 
         #region Windows Form Designer generated code
 
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
             this.Komentari = new System.Windows.Forms.GroupBox();
@@ -36,9 +25,6 @@ namespace TuristickaAgencija.WinUI.Komentari
             this.Komentari.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvKomentari)).BeginInit();
             this.SuspendLayout();
-            // 
-            // Komentari
-            // 
             this.Komentari.Controls.Add(this.dgvKomentari);
             this.Komentari.Location = new System.Drawing.Point(12, 65);
             this.Komentari.Name = "Komentari";
@@ -46,27 +32,18 @@ namespace TuristickaAgencija.WinUI.Komentari
             this.Komentari.TabIndex = 0;
             this.Komentari.TabStop = false;
             this.Komentari.Text = "Komentari";
-            // 
-            // dgvKomentari
-            // 
             this.dgvKomentari.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.dgvKomentari.Location = new System.Drawing.Point(6, 22);
             this.dgvKomentari.Name = "dgvKomentari";
             this.dgvKomentari.RowTemplate.Height = 25;
             this.dgvKomentari.Size = new System.Drawing.Size(535, 193);
             this.dgvKomentari.TabIndex = 0;
-            // 
-            // cmbKorisnik
-            // 
             this.cmbKorisnik.FormattingEnabled = true;
             this.cmbKorisnik.Location = new System.Drawing.Point(432, 20);
             this.cmbKorisnik.Name = "cmbKorisnik";
             this.cmbKorisnik.Size = new System.Drawing.Size(121, 23);
             this.cmbKorisnik.TabIndex = 1;
             this.cmbKorisnik.SelectedIndexChanged += new System.EventHandler(this.cmbKorisnik_SelectedIndexChanged);
-            // 
-            // Korisnik
-            // 
             this.Korisnik.AutoSize = true;
             this.Korisnik.Font = new System.Drawing.Font("Segoe UI", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
             this.Korisnik.Location = new System.Drawing.Point(365, 23);
@@ -74,9 +51,6 @@ namespace TuristickaAgencija.WinUI.Komentari
             this.Korisnik.Size = new System.Drawing.Size(61, 20);
             this.Korisnik.TabIndex = 2;
             this.Korisnik.Text = "Korisnik";
-            // 
-            // frmKomentari
-            // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(586, 298);

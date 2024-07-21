@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'KomentarModel.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 KomentarModel _$KomentarModelFromJson(Map<String, dynamic> json) =>
     KomentarModel(

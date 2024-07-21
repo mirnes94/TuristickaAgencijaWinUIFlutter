@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'Gradovi.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 Gradovi _$GradoviFromJson(Map<String, dynamic> json) => Gradovi(
       drzavaId: json['drzavaId'] as int,

@@ -27,7 +27,6 @@ class _PutovanjaPageState extends State<PutovanjaPage> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     _putovanjaProvider = context.read<PutovanjaProvider>();
     _gradoviProvider = context.read<GradoviProvider>();

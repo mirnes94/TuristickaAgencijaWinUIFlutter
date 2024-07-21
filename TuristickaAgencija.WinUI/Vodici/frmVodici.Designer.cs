@@ -3,15 +3,8 @@ namespace TuristickaAgencija.WinUI.Vodici
 {
     partial class frmVodici
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -23,10 +16,6 @@ namespace TuristickaAgencija.WinUI.Vodici
 
         #region Windows Form Designer generated code
 
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
             this.Vodici = new System.Windows.Forms.GroupBox();
@@ -38,9 +27,6 @@ namespace TuristickaAgencija.WinUI.Vodici
             this.Vodici.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvVodici)).BeginInit();
             this.SuspendLayout();
-            // 
-            // Vodici
-            // 
             this.Vodici.Controls.Add(this.dgvVodici);
             this.Vodici.Location = new System.Drawing.Point(17, 95);
             this.Vodici.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
@@ -51,9 +37,6 @@ namespace TuristickaAgencija.WinUI.Vodici
             this.Vodici.TabStop = false;
             this.Vodici.Text = "Vodici";
             this.Vodici.Enter += new System.EventHandler(this.Vodici_Enter);
-            // 
-            // dgvVodici
-            // 
             this.dgvVodici.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.dgvVodici.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.Id});
@@ -66,36 +49,24 @@ namespace TuristickaAgencija.WinUI.Vodici
             this.dgvVodici.TabIndex = 0;
             this.dgvVodici.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvVodici_CellContentClick);
             this.dgvVodici.MouseDoubleClick += new System.Windows.Forms.MouseEventHandler(this.dgvVodici_MouseDoubleClick);
-            // 
-            // Id
-            // 
             this.Id.DataPropertyName = "ID";
             this.Id.HeaderText = "ID";
             this.Id.MinimumWidth = 8;
             this.Id.Name = "Id";
             this.Id.Visible = false;
             this.Id.Width = 150;
-            // 
-            // txtPrezime
-            // 
             this.txtPrezime.Location = new System.Drawing.Point(283, 47);
             this.txtPrezime.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
             this.txtPrezime.Name = "txtPrezime";
             this.txtPrezime.PlaceholderText = "Prezime";
             this.txtPrezime.Size = new System.Drawing.Size(198, 31);
             this.txtPrezime.TabIndex = 6;
-            // 
-            // txtIme
-            // 
             this.txtIme.Location = new System.Drawing.Point(26, 47);
             this.txtIme.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
             this.txtIme.Name = "txtIme";
             this.txtIme.PlaceholderText = "Ime";
             this.txtIme.Size = new System.Drawing.Size(198, 31);
             this.txtIme.TabIndex = 5;
-            // 
-            // btnPrikazi
-            // 
             this.btnPrikazi.Location = new System.Drawing.Point(643, 47);
             this.btnPrikazi.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
             this.btnPrikazi.Name = "btnPrikazi";
@@ -104,9 +75,6 @@ namespace TuristickaAgencija.WinUI.Vodici
             this.btnPrikazi.Text = "Prikazi";
             this.btnPrikazi.UseVisualStyleBackColor = true;
             this.btnPrikazi.Click += new System.EventHandler(this.btnPrikazi_Click);
-            // 
-            // frmVodici
-            // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(10F, 25F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(801, 492);

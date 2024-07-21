@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'Firma.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 Firma _$FirmaFromJson(Map<String, dynamic> json) => Firma(
       adresa: json['adresa'] as String,

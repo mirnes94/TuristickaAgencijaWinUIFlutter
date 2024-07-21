@@ -24,7 +24,6 @@ class _LoginState extends State<Login> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     _korisniciProvider = context.read<KorisniciProvider>();
     _authenticateProvider = context.read<AuthenticateProvider>();
@@ -198,7 +197,6 @@ class _LoginState extends State<Login> {
                     }
                   print("Response"+ response.toString());
 
-                  //Navigator.of(context).pushReplacementNamed('/home');
                 },
                 child: const Text(
                   "Login",

@@ -21,7 +21,6 @@ class _ListaUplataState extends State<ListaUplata> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     _korisniciProvider = context.read<KorisniciProvider>();
     _uplateProvider = context.read<UplateProvider>();

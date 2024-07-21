@@ -21,7 +21,6 @@ class _RezervacijaPageState extends State<RezervacijaPage> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     _rezervacijaProvider = context.read<RezervacijaProvider>();
     _korisniciProvider = context.read<KorisniciProvider>();

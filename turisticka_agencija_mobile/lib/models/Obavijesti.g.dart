@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'Obavijesti.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 Obavijesti _$ObavijestiFromJson(Map<String, dynamic> json) => Obavijesti(
       datum: json['datum'] as String,

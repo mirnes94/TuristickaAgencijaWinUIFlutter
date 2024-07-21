@@ -13,6 +13,5 @@ namespace TuristickaAgencija.Model
         public string Jmbg { get; set; }
         public byte[] Slika { get; set; }
 
-        //public virtual ICollection<VodiciPutovanja> VodiciPutovanja { get; set; }
     }
 }

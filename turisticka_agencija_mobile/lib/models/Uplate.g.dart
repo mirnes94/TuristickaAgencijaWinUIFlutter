@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'Uplate.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 Uplate _$UplateFromJson(Map<String, dynamic> json) => Uplate(
       datum: json['datum'] as String,

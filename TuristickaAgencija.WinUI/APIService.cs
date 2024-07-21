@@ -127,10 +127,6 @@ namespace TuristickaAgencija.WinUI
 
        
 
-        /*
-         * var url = new Url ($"{Properties.Settings.Default.APIUrl}/{_route}/Authenticiraj/{username},{password}").AllowHttpStatus(HttpStatusCode.InternalServerError);
-            return await url.Url.WithBasicAuth(Username,Password).GetJsonAsync<T>();
-         */
 
     }
 

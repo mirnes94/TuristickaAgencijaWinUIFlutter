@@ -302,15 +302,6 @@ class PutovanjaDetalji extends StatelessWidget {
 
   Widget PutovanjaWidget(Putovanja p) {
     return Card(
-      /*
-        child: TextButton(
-      onPressed: () {
-        Navigator.push(
-            BuildContext context,
-            MaterialPageRoute(
-                builder: (context) =>
-                    PutovanjaDetalji(key: putovanjeKey, putovanje: p)));
-      },*/
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Text('Naziv putovanja:${p.nazivPutovanja} \nCijena putovanja:${p.cijenaPutovanja}KM'),

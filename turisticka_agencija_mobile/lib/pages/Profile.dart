@@ -18,7 +18,6 @@ class _ProfileState extends State<Profile> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     _korisniciProvider = context.read<KorisniciProvider>();
     print("called initState");

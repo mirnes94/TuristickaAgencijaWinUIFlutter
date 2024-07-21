@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'Drzava.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 Drzava _$DrzavaFromJson(Map<String, dynamic> json) => Drzava(
       id: json['id'] as int,

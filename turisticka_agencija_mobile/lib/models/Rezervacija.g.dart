@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'Rezervacija.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 Rezervacija _$RezervacijaFromJson(Map<String, dynamic> json) => Rezervacija(
       brojOsoba: json['brojOsoba'] as int,

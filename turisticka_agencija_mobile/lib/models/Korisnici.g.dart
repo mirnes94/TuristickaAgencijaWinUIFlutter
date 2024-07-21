@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'Korisnici.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 Korisnici _$KorisniciFromJson(Map<String, dynamic> json) => Korisnici(
       email: json['email'] as String,

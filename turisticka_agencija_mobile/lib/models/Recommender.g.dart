@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'Recommender.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 Recommender _$RecommenderFromJson(Map<String, dynamic> json) => Recommender(
       brojMjesta: json['brojMjesta'] as int,

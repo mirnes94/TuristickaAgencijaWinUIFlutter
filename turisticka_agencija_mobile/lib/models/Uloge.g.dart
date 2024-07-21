@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'Uloge.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 Uloge _$UlogeFromJson(Map<String, dynamic> json) => Uloge(
       id: json['id'] as int,

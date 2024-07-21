@@ -101,7 +101,6 @@ namespace TuristickaAgencija.WinUI.Putovanja
             
             result.Insert(0, new Model.Prevoz());
             cmbPrevoz.DataSource = result;
-            //var firme= await _firmaService.Get<List<Model.Firma>>(null);
             cmbPrevoz.DisplayMember = "FirmaId";
             cmbPrevoz.ValueMember = "Id";
         }

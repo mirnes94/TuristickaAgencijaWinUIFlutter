@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'Uloga.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 Uloga _$UlogaFromJson(Map<String, dynamic> json) => Uloga(
       id: json['id'] as int,

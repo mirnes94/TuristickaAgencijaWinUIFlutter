@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'Vodic.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 Vodic _$VodicFromJson(Map<String, dynamic> json) => Vodic(
       id: json['id'] as int,

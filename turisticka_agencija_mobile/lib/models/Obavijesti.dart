@@ -15,26 +15,4 @@ class Obavijesti {
     factory Obavijesti.fromJson(Map<String, dynamic> json) => _$ObavijestiFromJson(json);
 
     Map<String, dynamic> toJson() => _$ObavijestiToJson(this);
-/*
-    factory Obavijesti.fromJson(Map<String, dynamic> json) {
-        return Obavijesti(
-            datum: json['datum'], 
-            id: json['id'], 
-            korisnikId: json['korisnikId'], 
-            naziv: json['naziv'], 
-            sadrzaj: json['sadrzaj'], 
-        );
-    }
-
-    Map<String, dynamic> toJson() {
-        final Map<String, dynamic> data = new Map<String, dynamic>();
-        data['datum'] = this.datum;
-        data['id'] = this.id;
-        data['korisnikId'] = this.korisnikId;
-        data['naziv'] = this.naziv;
-        data['sadrzaj'] = this.sadrzaj;
-        return data;
-    }
-
- */
 }

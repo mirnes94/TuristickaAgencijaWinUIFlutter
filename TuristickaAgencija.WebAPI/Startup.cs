@@ -17,25 +17,25 @@ using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
 using System.Threading.Tasks;
-using TuristickaAgencija.WebAPI.Database;
+using TuristickaAgencija.Services.Database;
 using TuristickaAgencija.WebAPI.Filter;
 using TuristickaAgencija.WebAPI.Security;
-using TuristickaAgencija.WebAPI.Services.Drzava;
-using TuristickaAgencija.WebAPI.Services.Firma;
-using TuristickaAgencija.WebAPI.Services.Gradovi;
-using TuristickaAgencija.WebAPI.Services.Komentar;
-using TuristickaAgencija.WebAPI.Services.Korisnici;
-using TuristickaAgencija.WebAPI.Services.ListaZelja;
-using TuristickaAgencija.WebAPI.Services.Obavijesti;
-using TuristickaAgencija.WebAPI.Services.Ocjene;
-using TuristickaAgencija.WebAPI.Services.Prevoz;
-using TuristickaAgencija.WebAPI.Services.Putovanja;
-using TuristickaAgencija.WebAPI.Services.RecommenderService;
-using TuristickaAgencija.WebAPI.Services.Rezervacija;
-using TuristickaAgencija.WebAPI.Services.Smjestaj;
-using TuristickaAgencija.WebAPI.Services.Uloge;
-using TuristickaAgencija.WebAPI.Services.Uplate;
-using TuristickaAgencija.WebAPI.Services.Vodic;
+using TuristickaAgencija.Services.Drzava;
+using TuristickaAgencija.Services.Firma;
+using TuristickaAgencija.Services.Gradovi;
+using TuristickaAgencija.Services.Komentar;
+using TuristickaAgencija.Services.Korisnici;
+using TuristickaAgencija.Services.ListaZelja;
+using TuristickaAgencija.Services.Obavijesti;
+using TuristickaAgencija.Services.Ocjene;
+using TuristickaAgencija.Services.Prevoz;
+using TuristickaAgencija.Services.Putovanja;
+using TuristickaAgencija.Services.RecommenderService;
+using TuristickaAgencija.Services.Rezervacija;
+using TuristickaAgencija.Services.Smjestaj;
+using TuristickaAgencija.Services.Uloge;
+using TuristickaAgencija.Services.Uplate;
+using TuristickaAgencija.Services.Vodic;
 
 namespace TuristickaAgencija.WebAPI
 {
@@ -48,7 +48,6 @@ namespace TuristickaAgencija.WebAPI
 
         public IConfiguration Configuration { get; }
 
-        // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddCors(o => o.AddPolicy("AllowAnyOrigin",
@@ -65,7 +64,6 @@ namespace TuristickaAgencija.WebAPI
             });
 
 
-            // Register the Swagger generator, defining 1 or more Swagger documents
             services.AddSwaggerGen(c =>
             {
                 c.SwaggerDoc("v1", new OpenApiInfo { Title = "My API", Version = "v1" });
@@ -116,19 +114,13 @@ namespace TuristickaAgencija.WebAPI
 
             services.AddControllers();
            
-            /*services.AddControllers().AddNewtonsoftJson(options =>
-            options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore
-             );*/
 
             services.AddAutoMapper();
 
             services.AddMvc(x => x.Filters.Add<ErrorFilter>());
 
-            //var connection = @"Server=.;Database=TuristickaAgencija;Trusted_Connection=True;ConnectRetryCount=0";
-            //services.AddDbContext<TuristickaAgencijaContext>(options => options.UseSqlServer(connection));
 
             var connection = Configuration.GetConnectionString("TuristickaAgencija");
-            //services.AddDbContext<TuristickaAgencijaContext>(options => options.UseSqlServer(connection));
             services.AddDbContext<TuristickaAgencijaContext>(options => {
                 options.UseSqlServer(connection);
                 options.EnableSensitiveDataLogging(true);
@@ -137,7 +129,6 @@ namespace TuristickaAgencija.WebAPI
 
         }
 
-        // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
             if (env.IsDevelopment())
@@ -147,19 +138,14 @@ namespace TuristickaAgencija.WebAPI
 
             app.UseCors("AllowAnyOrigin");
 
-            // Enable middleware to serve generated Swagger as a JSON endpoint.
             app.UseSwagger();
 
-            // Enable middleware to serve swagger-ui (HTML, JS, CSS, etc.),
-            // specifying the Swagger JSON endpoint.
             app.UseSwaggerUI(c =>
             {
                 c.SwaggerEndpoint("/swagger/v1/swagger.json", "My API V1");
                 
             });
 
-            //app.UseHttpsRedirection();
-            // app.UseStaticFiles();
             app.UseRouting();
 
             app.UseAuthentication();

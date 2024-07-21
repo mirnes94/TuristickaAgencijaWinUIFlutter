@@ -13,7 +13,6 @@ import 'package:turisticka_agencija_mobile/models/Uloga.dart';
 import 'package:turisticka_agencija_mobile/models/Uplate.dart';
 import 'package:turisticka_agencija_mobile/models/Vodic.dart';
 import 'package:turisticka_agencija_mobile/models/VodiciPutovanja.dart';
-//import 'package:shared_preferences/shared_preferences.dart';
 import 'package:turisticka_agencija_mobile/pages/Favoriti.dart';
 import 'package:turisticka_agencija_mobile/pages/Home.dart';
 import 'package:turisticka_agencija_mobile/pages/ListaUplata.dart';
@@ -50,12 +49,10 @@ import 'providers/drzava_provider.dart';
 
 
 Future<void> main() async {
-  //initializeLocator();
 
   WidgetsFlutterBinding.ensureInitialized();
   Stripe.publishableKey =
       "pk_test_51LaG1nEUjDocQuVTZ3rZmqN8oXwIeX2JyRUhHyBadwIZatCfvXw5a1qTv4QOG5uQmZqP5zvcNpPWtcy9rbz7Bzmb00Hu193O8s";
-  //Stripe.stripeAccountId = "acct_1LaG1nEUjDocQuVTt";
   Stripe.merchantIdentifier = "merchant.com.turistickaagencija";
   Stripe.instance.applySettings();
   print("Stripe:${Stripe.merchantIdentifier} - ${Stripe.publishableKey}");
@@ -65,7 +62,6 @@ Future<void> main() async {
 class MyApp extends StatelessWidget {
   const MyApp({Key? key}) : super(key: key);
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MultiProvider(providers: [
@@ -97,7 +93,6 @@ class MyApp extends StatelessWidget {
         primarySwatch: Colors.blue,
       ),
       home: Login(),
-      //initial route login
       onGenerateRoute: (settings) {
         if (settings.name == Loading.routeName) {
           return MaterialPageRoute(

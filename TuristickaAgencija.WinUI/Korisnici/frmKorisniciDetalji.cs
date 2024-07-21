@@ -29,7 +29,6 @@ namespace TuristickaAgencija.WinUI.Korisnici
            
             if (isFormValid)
             {
-                //var roleList = clbRole.CheckedItems.Cast<Model.Uloge>().ToList();
                 var roleList = clbRole.CheckedItems.Cast<Model.Uloge>().Select(x => x.Id).ToList();
                 var request = new KorisniciInsertUpdateRequest()
                 {
@@ -88,7 +87,6 @@ namespace TuristickaAgencija.WinUI.Korisnici
          
             if (string.IsNullOrWhiteSpace(txtIme.Text))
             {
-                //errorProvider.SetError(txtIme,Properties.Resources.Validation_RequiredField);
                 errorProvider.SetError(txtIme, "Obavezno polje");
                 isFormValid = false;
             }

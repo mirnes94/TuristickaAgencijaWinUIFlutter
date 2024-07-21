@@ -28,7 +28,6 @@ class _FavoritiState extends State<Favoriti> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     _korisniciProvider = context.read<KorisniciProvider>();
     _listaZeljaProvider = context.read<ListaZeljaProvider>();

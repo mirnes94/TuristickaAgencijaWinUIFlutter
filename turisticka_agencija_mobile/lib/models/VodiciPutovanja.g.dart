@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'VodiciPutovanja.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 VodiciPutovanja _$VodiciPutovanjaFromJson(Map<String, dynamic> json) =>
     VodiciPutovanja(

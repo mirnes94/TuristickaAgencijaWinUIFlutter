@@ -1,10 +1,6 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND
 
 part of 'Prevoz.dart';
 
-// **************************************************************************
-// JsonSerializableGenerator
-// **************************************************************************
 
 Prevoz _$PrevozFromJson(Map<String, dynamic> json) => Prevoz(
       brojMjesta: json['brojMjesta'] as int,
