@@ -36,14 +36,6 @@ namespace TuristickaAgencija.Services.Database
         public virtual DbSet<ListaZelja> ListaZelja { get; set; }
 
 
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        {
-            if (!optionsBuilder.IsConfigured)
-            {
-#warning To protect potentially sensitive information in your connection string, you should move it out of source code. See http:
-                optionsBuilder.UseSqlServer("Server=localhost;Database=TuristickaAgencija;Trusted_Connection=True;");
-            }
-        }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
