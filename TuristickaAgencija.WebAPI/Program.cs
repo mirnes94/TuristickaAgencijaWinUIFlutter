@@ -1,13 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using TuristickaAgencija.Services.Database;
 
 namespace TuristickaAgencija.WebAPI
@@ -18,11 +11,12 @@ namespace TuristickaAgencija.WebAPI
         {
             
             var host=CreateHostBuilder(args).Build();
-          using(var scope = host.Services.CreateScope())
+            using(var scope = host.Services.CreateScope())
             {
                 var service = scope.ServiceProvider.GetRequiredService<TuristickaAgencijaContext>();
                 Data.Seed(service);
             }
+
             host.Run(); 
         }
 
