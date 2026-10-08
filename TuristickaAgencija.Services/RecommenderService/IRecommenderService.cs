@@ -1,12 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using TuristickaAgencija.Model.Preporuke;
 
 namespace TuristickaAgencija.Services.RecommenderService
 {
     public interface IRecommenderService
     {
-        List<Model.Putovanja> GetRecommendedPutovanja(int putovanjeId);
+        Task<PreporukaRezultat> PreporuciAsync(int korisnikId, int? brojPreporuka = null, int? iskljuciPutovanjeId = null);
+
+        Task<List<Model.Putovanja>> PreporucenaPutovanjaAsync(int korisnikId, int? brojPreporuka = null, int? iskljuciPutovanjeId = null);
     }
 }
