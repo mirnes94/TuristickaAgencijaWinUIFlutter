@@ -1,18 +1,21 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Text;
 
 namespace TuristickaAgencija.Model.Request
 {
-    public class UplateInsertUpdateRequest
+    public class UplateInsertUpdateRequest : IKorisnikovZahtjev
     {
-       [Required]
-       public DateTime Datum{ get; set; }
-        [Required]
+        public DateTime Datum { get; set; }
+
+        [Range(0.01, 1000000, ErrorMessage = "Iznos mora biti veci od 0.")]
         public double Iznos { get; set; }
-        [Required]
+
+        [Range(1, int.MaxValue, ErrorMessage = "Odaberite rezervaciju.")]
         public int RezervacijaId { get; set; }
+
         public int KorisnikId { get; set; }
+
+        public string StripePaymentIntentId { get; set; }
     }
 }
