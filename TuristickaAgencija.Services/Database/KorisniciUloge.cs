@@ -1,7 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-
-
 namespace TuristickaAgencija.Services.Database
 {
     public partial class KorisniciUloge

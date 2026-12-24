@@ -1,6 +1,6 @@
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
+using TuristickaAgencija.Services.Auth;
 using TuristickaAgencija.Services.Database;
 using TuristickaAgencija.Services.Drzava;
 using TuristickaAgencija.Services.Firma;
@@ -27,6 +27,7 @@ using TuristickaAgencija.WebAPI.Filter;
 using TuristickaAgencija.WebAPI.Security;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.ProvjeriTajnePostavke();
 
 builder.Services.Configure<RabbitMqOptions>(builder.Configuration.GetSection(RabbitMqOptions.Sekcija));
 builder.Services.Configure<VerifikacijaOptions>(builder.Configuration.GetSection(VerifikacijaOptions.Sekcija));
@@ -38,7 +39,9 @@ builder.Services.AddDbContext<TuristickaAgencijaContext>(options =>
 
 builder.Services.AddAutoMapper(typeof(MappingProfile));
 
-builder.Services.AddSingleton<IMessageProducer, RabbitMqMessageProducer>();
+builder.Services.AddSingleton<RabbitMqMessageProducer>();
+builder.Services.AddSingleton<IMessageProducer>(s => s.GetRequiredService<RabbitMqMessageProducer>());
+builder.Services.AddHostedService(s => s.GetRequiredService<RabbitMqMessageProducer>());
 
 builder.Services.AddScoped<IDrzavaService, DrzavaService>();
 builder.Services.AddScoped<IGradoviService, GradoviService>();
@@ -49,6 +52,8 @@ builder.Services.AddScoped<IUlogeService, UlogeService>();
 builder.Services.AddScoped<IVodicService, VodicService>();
 builder.Services.AddScoped<IPutovanjaService, PutovanjaService>();
 builder.Services.AddScoped<IKorisniciService, KorisniciService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IRezervacijaTok, RezervacijaTok>();
 builder.Services.AddScoped<IRezervacijaService, RezervacijaService>();
 builder.Services.AddScoped<IUplateService, UplateService>();
 builder.Services.AddScoped<IKomentarService, KomentarService>();
@@ -59,12 +64,12 @@ builder.Services.AddScoped<IRecommenderService, RecommenderService>();
 builder.Services.AddScoped<IIzvjestajService, IzvjestajService>();
 builder.Services.AddScoped<IPlacanjeService, PlacanjeService>();
 
-builder.Services
-    .AddAuthentication(BasicAuthenticationHandler.SchemeName)
-    .AddScheme<AuthenticationSchemeOptions, BasicAuthenticationHandler>(BasicAuthenticationHandler.SchemeName, null);
-builder.Services.AddAuthorization();
+builder.Services.AddHostedService<RezervacijeWorker>();
 
-builder.Services.AddCors(o => o.AddPolicy("AllowAll", p => p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()));
+builder.DodajJwtPrijavu();
+
+var dozvoljeneAdrese = builder.Configuration.GetSection("Cors:DozvoljeneAdrese").Get<string[]>() ?? Array.Empty<string>();
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(dozvoljeneAdrese).AllowAnyMethod().AllowAnyHeader()));
 
 builder.Services
     .AddControllers(o => o.Filters.Add<ErrorFilter>())
@@ -75,20 +80,21 @@ builder.Services.AddSwaggerGenNewtonsoftSupport();
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "Turistička agencija API", Version = "v1" });
-    c.AddSecurityDefinition("basic", new OpenApiSecurityScheme
+    c.AddSecurityDefinition("bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
         Type = SecuritySchemeType.Http,
-        Scheme = "basic",
+        Scheme = "bearer",
+        BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Basic autentifikacija (korisničko ime i lozinka)."
+        Description = "Access token koji vraća POST api/Auth/Prijava."
     });
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
         {
             new OpenApiSecurityScheme
             {
-                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "basic" }
+                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "bearer" }
             },
             Array.Empty<string>()
         }
@@ -100,7 +106,7 @@ var app = builder.Build();
 app.UseSwagger();
 app.UseSwaggerUI();
 
-app.UseCors("AllowAll");
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

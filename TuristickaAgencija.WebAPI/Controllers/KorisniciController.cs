@@ -21,14 +21,15 @@ namespace TuristickaAgencija.WebAPI.Controllers
         }
 
         [HttpGet]
-        public async Task<List<Model.Korisnici>> Get([FromQuery] KorisniciSearchRequest search)
+        public async Task<PageResult<Model.Korisnici>> Get([FromQuery] KorisniciSearchRequest search)
         {
             if (User.JeAdmin())
             {
                 return await _korisniciService.GetAsync(search);
             }
 
-            return new List<Model.Korisnici> { await _korisniciService.GetByIdAsync(User.KorisnikId()) };
+            var korisnik = await _korisniciService.GetByIdAsync(User.KorisnikId());
+            return new PageResult<Model.Korisnici> { Items = new List<Model.Korisnici> { korisnik }, TotalCount = 1, Page = 1, PageSize = 1 };
         }
 
         [HttpGet("{id:int}")]
@@ -38,16 +39,11 @@ namespace TuristickaAgencija.WebAPI.Controllers
             return _korisniciService.GetByIdAsync(id);
         }
 
-        [HttpGet("Prijava")]
-        public Task<Model.Korisnici> Prijava()
+        [HttpGet("{id:int}/Slika")]
+        public async Task<IActionResult> Slika(int id)
         {
-            return _korisniciService.GetByIdAsync(User.KorisnikId());
-        }
-
-        [HttpGet("Authenticiraj/{username},{password}")]
-        public Task<Model.Korisnici> Authenticiraj(string username, string password)
-        {
-            return _korisniciService.GetByIdAsync(User.KorisnikId());
+            ProvjeriAdminIliVlasnik(id);
+            return this.SlikaRezultat(await _korisniciService.GetSlikaAsync(id));
         }
 
         [HttpPost]
@@ -68,7 +64,7 @@ namespace TuristickaAgencija.WebAPI.Controllers
             }
 
             ProvjeriAdminIliVlasnik(id);
-            return _korisniciService.UpdateProfilAsync(id, request);
+            return _korisniciService.UpdateProfilAsync(id, request, User.SesijaId());
         }
 
         [HttpDelete("{id:int}")]
