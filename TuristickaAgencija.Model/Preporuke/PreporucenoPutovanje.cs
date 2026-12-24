@@ -1,4 +1,3 @@
-﻿using System;
 using System.Collections.Generic;
 
 namespace TuristickaAgencija.Model.Preporuke
@@ -10,6 +9,8 @@ namespace TuristickaAgencija.Model.Preporuke
         public double PredvidjenaOcjena { get; set; }
 
         public int BrojSusjeda { get; set; }
+
+        public string Objasnjenje { get; set; }
 
         public string Izvor { get; set; }
     }

@@ -13,19 +13,19 @@ namespace TuristickaAgencija.Services.RecommenderService
 
         public sealed class Predikcija
         {
-            public int PutovanjeId { get; init; }
+            public int DestinacijaId { get; init; }
             public double PredvidjenaOcjena { get; init; }
             public int BrojSusjeda { get; init; }
         }
 
         public static Dictionary<int, Dictionary<int, double>> KreirajMatricu(
-            IEnumerable<(int KorisnikId, int PutovanjeId, double Ocjena)> ocjene)
+            IEnumerable<(int KorisnikId, int DestinacijaId, double Ocjena)> ocjene)
         {
             return ocjene
                 .GroupBy(x => x.KorisnikId)
                 .ToDictionary(
                     g => g.Key,
-                    g => g.GroupBy(x => x.PutovanjeId).ToDictionary(p => p.Key, p => p.Average(x => x.Ocjena)));
+                    g => g.GroupBy(x => x.DestinacijaId).ToDictionary(p => p.Key, p => p.Average(x => x.Ocjena)));
         }
 
         public static (double Slicnost, int Zajednickih, double ProsjekA, double ProsjekB) PearsonSlicnost(
@@ -115,9 +115,9 @@ namespace TuristickaAgencija.Services.RecommenderService
 
             var prosjekKorisnika = ocjeneKorisnika.Values.Average();
 
-            foreach (var putovanjeId in kandidati.Distinct())
+            foreach (var destinacijaId in kandidati.Distinct())
             {
-                if (ocjeneKorisnika.ContainsKey(putovanjeId))
+                if (ocjeneKorisnika.ContainsKey(destinacijaId))
                 {
                     continue;
                 }
@@ -126,7 +126,7 @@ namespace TuristickaAgencija.Services.RecommenderService
                 var broj = 0;
                 foreach (var susjed in susjedi)
                 {
-                    if (!matrica[susjed.KorisnikId].TryGetValue(putovanjeId, out var ocjenaSusjeda))
+                    if (!matrica[susjed.KorisnikId].TryGetValue(destinacijaId, out var ocjenaSusjeda))
                     {
                         continue;
                     }
@@ -144,7 +144,7 @@ namespace TuristickaAgencija.Services.RecommenderService
                 var predikcija = Math.Clamp(prosjekKorisnika + brojnik / nazivnik, 1, 5);
                 rezultat.Add(new Predikcija
                 {
-                    PutovanjeId = putovanjeId,
+                    DestinacijaId = destinacijaId,
                     PredvidjenaOcjena = Math.Round(predikcija, 2),
                     BrojSusjeda = broj
                 });
