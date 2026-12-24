@@ -26,8 +26,7 @@ class ApiException implements Exception {
         final title = data['title'];
         if (title is String && title.isNotEmpty) return title;
       }
-    } catch (_) {
-    }
+    } catch (_) {}
     return null;
   }
 

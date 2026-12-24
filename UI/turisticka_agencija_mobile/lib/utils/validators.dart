@@ -32,18 +32,15 @@ class Validators {
     return null;
   }
 
-  static String? jmbg(String? value) {
+  static String? jmbg(String? value, {DateTime? datumRodjenja}) {
     final v = value?.trim() ?? '';
     if (v.isEmpty) return 'JMBG je obavezan.';
     if (!RegExp(r'^\d{13}$').hasMatch(v)) return 'JMBG mora imati tačno 13 cifara.';
-    return null;
-  }
-
-  static String? ziroRacun(String? value) {
-    final v = value?.trim() ?? '';
-    if (v.isEmpty) return 'Broj žiro računa je obavezan.';
-    if (!RegExp(r'^\d{13,16}$').hasMatch(v)) {
-      return 'Unesite validan broj transakcijskog računa (13-16 cifara, bez razmaka).';
+    if (datumRodjenja != null) {
+      String dvije(int n) => n.toString().padLeft(2, '0');
+      final ocekivano =
+          '${dvije(datumRodjenja.day)}${dvije(datumRodjenja.month)}${(datumRodjenja.year % 1000).toString().padLeft(3, '0')}';
+      if (!v.startsWith(ocekivano)) return 'JMBG se ne podudara sa datumom rođenja.';
     }
     return null;
   }
@@ -65,7 +62,9 @@ class Validators {
       if (v.isEmpty) return 'Polje je obavezno.';
       final broj = double.tryParse(v);
       if (broj == null) return 'Unesite broj, npr. 150 ili 149.90';
-      if (broj < min || broj > max) return 'Unesite iznos između ${min.toStringAsFixed(2)} i ${max.toStringAsFixed(0)}.';
+      if (broj < min || broj > max) {
+        return 'Unesite iznos između ${min.toStringAsFixed(2)} i ${max.toStringAsFixed(0)}.';
+      }
       return null;
     };
   }
@@ -76,11 +75,4 @@ class Validators {
     if (v.length < 4) return 'Lozinka mora imati najmanje 4 znaka.';
     return null;
   }
-
-  static String? dropdown(Object? value, String naziv) {
-    if (value == null) return 'Odaberite $naziv.';
-    return null;
-  }
-
-  static double parseDouble(String text) => double.parse(text.trim().replaceAll(',', '.'));
 }

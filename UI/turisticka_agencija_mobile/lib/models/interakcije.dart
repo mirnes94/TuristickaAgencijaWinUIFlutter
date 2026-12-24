@@ -21,14 +21,14 @@ class Komentar {
   });
 
   factory Komentar.fromJson(Map<String, dynamic> json) => Komentar(
-        id: toInt(json['id']),
-        putovanjeId: toInt(json['putovanjeId']),
-        korisnikId: toInt(json['korisnikId']),
-        datum: parseDate(json['datum']) ?? DateTime.now(),
-        sadrzaj: json['sadrzaj'] ?? '',
-        korisnikImePrezime: json['korisnikImePrezime'],
-        putovanjeNaziv: json['putovanjeNaziv'],
-      );
+    id: toInt(json['id']),
+    putovanjeId: toInt(json['putovanjeId']),
+    korisnikId: toInt(json['korisnikId']),
+    datum: parseDate(json['datum']) ?? DateTime.now(),
+    sadrzaj: json['sadrzaj'] ?? '',
+    korisnikImePrezime: json['korisnikImePrezime'],
+    putovanjeNaziv: json['putovanjeNaziv'],
+  );
 }
 
 class Ocjena {
@@ -51,14 +51,14 @@ class Ocjena {
   });
 
   factory Ocjena.fromJson(Map<String, dynamic> json) => Ocjena(
-        id: toInt(json['id']),
-        putovanjeId: toInt(json['putovanjeId']),
-        korisnikId: toInt(json['korisnikId']),
-        datum: parseDate(json['datum']) ?? DateTime.now(),
-        ocjena: toInt(json['ocjena']),
-        korisnikImePrezime: json['korisnikImePrezime'],
-        putovanjeNaziv: json['putovanjeNaziv'],
-      );
+    id: toInt(json['id']),
+    putovanjeId: toInt(json['putovanjeId']),
+    korisnikId: toInt(json['korisnikId']),
+    datum: parseDate(json['datum']) ?? DateTime.now(),
+    ocjena: toInt(json['ocjena']),
+    korisnikImePrezime: json['korisnikImePrezime'],
+    putovanjeNaziv: json['putovanjeNaziv'],
+  );
 }
 
 class Obavijest {
@@ -68,6 +68,8 @@ class Obavijest {
   final int? korisnikId;
   final DateTime datum;
   final String? korisnikImePrezime;
+  final bool imaSliku;
+  final bool procitana;
 
   Obavijest({
     required this.id,
@@ -76,16 +78,22 @@ class Obavijest {
     this.korisnikId,
     required this.datum,
     this.korisnikImePrezime,
+    this.imaSliku = false,
+    this.procitana = false,
   });
 
+  String? get slika => imaSliku ? 'api/Obavijesti//Slika' : null;
+
   factory Obavijest.fromJson(Map<String, dynamic> json) => Obavijest(
-        id: toInt(json['id']),
-        naziv: json['naziv'] ?? '',
-        sadrzaj: json['sadrzaj'] ?? '',
-        korisnikId: toIntOrNull(json['korisnikId']),
-        datum: parseDate(json['datum']) ?? DateTime.now(),
-        korisnikImePrezime: json['korisnikImePrezime'],
-      );
+    id: toInt(json['id']),
+    naziv: json['naziv'] ?? '',
+    sadrzaj: json['sadrzaj'] ?? '',
+    korisnikId: toIntOrNull(json['korisnikId']),
+    datum: parseDate(json['datum']) ?? DateTime.now(),
+    korisnikImePrezime: json['korisnikImePrezime'],
+    imaSliku: json['imaSliku'] == true,
+    procitana: json['procitana'] == true,
+  );
 }
 
 class ListaZelja {
@@ -95,19 +103,13 @@ class ListaZelja {
   final String? opis;
   final String? putovanjeNaziv;
 
-  ListaZelja({
-    required this.id,
-    required this.putovanjeId,
-    required this.korisnikId,
-    this.opis,
-    this.putovanjeNaziv,
-  });
+  ListaZelja({required this.id, required this.putovanjeId, required this.korisnikId, this.opis, this.putovanjeNaziv});
 
   factory ListaZelja.fromJson(Map<String, dynamic> json) => ListaZelja(
-        id: toInt(json['id']),
-        putovanjeId: toInt(json['putovanjeId']),
-        korisnikId: toInt(json['korisnikId']),
-        opis: json['opis'],
-        putovanjeNaziv: json['putovanjeNaziv'],
-      );
+    id: toInt(json['id']),
+    putovanjeId: toInt(json['putovanjeId']),
+    korisnikId: toInt(json['korisnikId']),
+    opis: json['opis'],
+    putovanjeNaziv: json['putovanjeNaziv'],
+  );
 }
