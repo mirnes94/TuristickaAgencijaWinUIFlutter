@@ -1,9 +1,7 @@
 using AutoMapper;
-using Microsoft.EntityFrameworkCore;
 using TuristickaAgencija.Model.Request;
 using TuristickaAgencija.Services.Base;
 using TuristickaAgencija.Services.Database;
-using TuristickaAgencija.Services.Exceptions;
 
 namespace TuristickaAgencija.Services.Komentar
 {
@@ -12,11 +10,6 @@ namespace TuristickaAgencija.Services.Komentar
     {
         public KomentarService(TuristickaAgencijaContext context, IMapper mapper) : base(context, mapper)
         {
-        }
-
-        protected override IQueryable<Database.Komentar> AddInclude(IQueryable<Database.Komentar> query)
-        {
-            return query.Include(x => x.Korisnik).Include(x => x.Putovanje);
         }
 
         protected override IQueryable<Database.Komentar> AddFilter(IQueryable<Database.Komentar> query, KomentarSearchRequest search)
@@ -54,7 +47,6 @@ namespace TuristickaAgencija.Services.Komentar
         {
             if (request.Datum == default)
             {
-                // datum se ne mijenja ako ga klijent nije poslao
                 entity.Datum = Context.Entry(entity).Property(x => x.Datum).OriginalValue;
             }
             return Task.CompletedTask;

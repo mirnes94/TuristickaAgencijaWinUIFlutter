@@ -1,9 +1,7 @@
 using AutoMapper;
-using Microsoft.EntityFrameworkCore;
 using TuristickaAgencija.Model.Request;
 using TuristickaAgencija.Services.Base;
 using TuristickaAgencija.Services.Database;
-using TuristickaAgencija.Services.Exceptions;
 
 namespace TuristickaAgencija.Services.Smjestaj
 {

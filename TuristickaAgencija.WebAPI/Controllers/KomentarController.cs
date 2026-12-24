@@ -9,7 +9,6 @@ namespace TuristickaAgencija.WebAPI.Controllers
         {
         }
 
-        // komentare i ocjene putovanja vide svi korisnici (prikaz na detaljima putovanja)
         protected override bool OgraniciPregledNaVlasnika => false;
     }
 }

@@ -1,5 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace TuristickaAgencija.Model.Request
@@ -11,7 +9,7 @@ namespace TuristickaAgencija.Model.Request
         public string Naziv { get; set; }
     }
 
-    public class DrzavaSearchRequest
+    public class DrzavaSearchRequest : BaseSearchRequest
     {
         public string Naziv { get; set; }
     }

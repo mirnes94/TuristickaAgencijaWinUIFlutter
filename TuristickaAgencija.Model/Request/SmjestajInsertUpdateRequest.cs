@@ -1,5 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace TuristickaAgencija.Model.Request
@@ -20,11 +18,11 @@ namespace TuristickaAgencija.Model.Request
         [StringLength(50, ErrorMessage = "Tip sobe moze imati najvise 50 znakova.")]
         public string TipSobe { get; set; }
 
-        /// <summary>Ako je null prilikom izmjene, postojeca slika se zadrzava.</summary>
+        [SlikaFormat]
         public byte[] Slika { get; set; }
     }
 
-    public class SmjestajSearchRequest
+    public class SmjestajSearchRequest : BaseSearchRequest
     {
         public string NazivSmjestaja { get; set; }
     }

@@ -1,6 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-
 namespace TuristickaAgencija.Model
 {
     public partial class VodiciPutovanja

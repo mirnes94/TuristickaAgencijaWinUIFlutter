@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace TuristickaAgencija.Model
@@ -12,7 +12,7 @@ namespace TuristickaAgencija.Model
         public DateTime DatumPolaska { get; set; }
         public DateTime DatumDolaska { get; set; }
         public int BrojMjesta { get; set; }
-        public byte[] Slika { get; set; }
+        public bool ImaSliku { get; set; }
         public int GradId { get; set; }
         public int PrevozId { get; set; }
         public int SmjestajId { get; set; }

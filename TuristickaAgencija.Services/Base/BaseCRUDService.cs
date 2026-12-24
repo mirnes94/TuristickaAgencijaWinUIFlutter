@@ -1,5 +1,6 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using TuristickaAgencija.Model.Request;
 using TuristickaAgencija.Services.Database;
 using TuristickaAgencija.Services.Exceptions;
 
@@ -7,8 +8,9 @@ namespace TuristickaAgencija.Services.Base
 {
     public abstract class BaseCRUDService<TModel, TDb, TSearch, TInsert, TUpdate>
         : BaseReadService<TModel, TDb, TSearch>, ICRUDService<TModel, TSearch, TInsert, TUpdate>
+        where TModel : class
         where TDb : class
-        where TSearch : class
+        where TSearch : BaseSearchRequest
     {
         protected BaseCRUDService(TuristickaAgencijaContext context, IMapper mapper) : base(context, mapper)
         {
@@ -69,10 +71,8 @@ namespace TuristickaAgencija.Services.Base
             }
         }
 
-        /// <summary>Validacija prije mapiranja (npr. jedinstvenost naziva).</summary>
         protected virtual Task BeforeInsertAsync(TInsert request) => Task.CompletedTask;
 
-        /// <summary>Dopuna entiteta nakon mapiranja (npr. hash lozinke, datum).</summary>
         protected virtual Task OnInsertingAsync(TDb entity, TInsert request) => Task.CompletedTask;
 
         protected virtual Task AfterInsertAsync(TDb entity, TInsert request) => Task.CompletedTask;
@@ -83,7 +83,6 @@ namespace TuristickaAgencija.Services.Base
 
         protected virtual Task AfterUpdateAsync(TDb entity, TUpdate request) => Task.CompletedTask;
 
-        /// <summary>Brisanje zavisnih podataka koji nemaju smisla bez roditelja.</summary>
         protected virtual Task BeforeDeleteAsync(TDb entity) => Task.CompletedTask;
     }
 }

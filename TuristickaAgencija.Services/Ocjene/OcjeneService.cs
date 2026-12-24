@@ -1,5 +1,6 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using TuristickaAgencija.Model;
 using TuristickaAgencija.Model.Request;
 using TuristickaAgencija.Services.Base;
 using TuristickaAgencija.Services.Database;
@@ -12,11 +13,6 @@ namespace TuristickaAgencija.Services.Ocjene
     {
         public OcjeneService(TuristickaAgencijaContext context, IMapper mapper) : base(context, mapper)
         {
-        }
-
-        protected override IQueryable<Database.Ocjene> AddInclude(IQueryable<Database.Ocjene> query)
-        {
-            return query.Include(x => x.Korisnik).Include(x => x.Putovanje);
         }
 
         protected override IQueryable<Database.Ocjene> AddFilter(IQueryable<Database.Ocjene> query, OcjeneSearchRequest search)
@@ -41,12 +37,10 @@ namespace TuristickaAgencija.Services.Ocjene
             return query.OrderByDescending(x => x.Datum);
         }
 
-        /// <summary>
-        /// Korisnik moze ocijeniti putovanje samo jednom (bitno za sistem preporuke).
-        /// Ako ocjena vec postoji, ona se azurira umjesto da se kreira duplikat.
-        /// </summary>
         public override async Task<Model.Ocjene> InsertAsync(OcjeneInsertUpdateRequest request)
         {
+            await ProvjeriDaJePutovaoAsync(request);
+
             var postojeca = await Context.Ocjene
                 .FirstOrDefaultAsync(x => x.KorisnikId == request.KorisnikId && x.PutovanjeId == request.PutovanjeId);
 
@@ -56,6 +50,16 @@ namespace TuristickaAgencija.Services.Ocjene
             }
 
             return await base.InsertAsync(request);
+        }
+
+        private async Task ProvjeriDaJePutovaoAsync(OcjeneInsertUpdateRequest request)
+        {
+            if (!await Context.Rezervacija.AnyAsync(x => x.KorisnikId == request.KorisnikId
+                                                      && x.PutovanjeId == request.PutovanjeId
+                                                      && x.Status == StatusRezervacije.Zavrseno))
+            {
+                throw new UserException("Putovanje možete ocijeniti tek nakon što ga završite.");
+            }
         }
 
         protected override Task OnInsertingAsync(Database.Ocjene entity, OcjeneInsertUpdateRequest request)
@@ -72,6 +76,7 @@ namespace TuristickaAgencija.Services.Ocjene
 
         protected override async Task BeforeUpdateAsync(Database.Ocjene entity, OcjeneInsertUpdateRequest request)
         {
+            await ProvjeriDaJePutovaoAsync(request);
             if (await Context.Ocjene.AnyAsync(x => x.KorisnikId == request.KorisnikId
                                                  && x.PutovanjeId == request.PutovanjeId
                                                  && x.Id != entity.Id))

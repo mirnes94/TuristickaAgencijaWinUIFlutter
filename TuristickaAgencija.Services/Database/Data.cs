@@ -3,10 +3,6 @@ using TuristickaAgencija.Services.Security;
 
 namespace TuristickaAgencija.Services.Database
 {
-    /// <summary>
-    /// Kreiranje baze i pocetnih (testnih) podataka prilikom pokretanja aplikacije.
-    /// Pokrece se samo ako je baza prazna.
-    /// </summary>
     public static class Data
     {
         public const string TestnaLozinka = "test";
@@ -23,10 +19,10 @@ namespace TuristickaAgencija.Services.Database
             using var transakcija = context.Database.BeginTransaction();
 
             var danas = DateTime.Today;
-            var putanjaSlike = Path.Combine(AppContext.BaseDirectory, "TestImage", "OIP1.jpg");
+            var putanjaSlike = Path.Combine(AppContext.BaseDirectory, "TestImage", "bez_slike.jpg");
             var slika = File.Exists(putanjaSlike) ? File.ReadAllBytes(putanjaSlike) : Array.Empty<byte>();
 
-            static Korisnici NoviKorisnik(string ime, string prezime, string email, string telefon, string korisnickoIme, Uloge uloga)
+            static Korisnici NoviKorisnik(string ime, string prezime, string email, string telefon, string korisnickoIme, Uloge uloga, string jmbg, string mjestoRodjenja, string adresa)
             {
                 var salt = PasswordHasher.GenerateSalt();
                 var korisnik = new Korisnici
@@ -38,7 +34,12 @@ namespace TuristickaAgencija.Services.Database
                     KorisnickoIme = korisnickoIme,
                     LozinkaSalt = salt,
                     LozinkaHash = PasswordHasher.GenerateHash(salt, TestnaLozinka),
-                    Status = true
+                    Status = true,
+                    EmailPotvrdjen = true,
+                    Jmbg = jmbg,
+                    DatumRodjenja = new DateTime((jmbg[4] == '0' ? 2000 : 1000) + int.Parse(jmbg.Substring(4, 3)), int.Parse(jmbg.Substring(2, 2)), int.Parse(jmbg.Substring(0, 2))),
+                    MjestoRodjenja = mjestoRodjenja,
+                    Adresa = adresa
                 };
                 korisnik.KorisniciUloge.Add(new KorisniciUloge { Uloga = uloga, DatumIzmjene = DateTime.Now });
                 return korisnik;
@@ -103,12 +104,12 @@ namespace TuristickaAgencija.Services.Database
 
             var vodici = new List<Vodic>
             {
-                new Vodic { Ime = "Amra", Prezime = "Hadžić", Kontakt = "061200300", Jmbg = "1203985175001", Slika = slika },
-                new Vodic { Ime = "Kenan", Prezime = "Bešlić", Kontakt = "062200301", Jmbg = "0507990170002", Slika = slika },
-                new Vodic { Ime = "Lamija", Prezime = "Karić", Kontakt = "061200302", Jmbg = "2311992175003", Slika = slika },
-                new Vodic { Ime = "Dino", Prezime = "Ramić", Kontakt = "063200303", Jmbg = "1408987170004", Slika = slika },
-                new Vodic { Ime = "Nermina", Prezime = "Zukić", Kontakt = "061200304", Jmbg = "0902991175005", Slika = slika },
-                new Vodic { Ime = "Faruk", Prezime = "Alić", Kontakt = "062200305", Jmbg = "3006986170006", Slika = slika },
+                new Vodic { Ime = "Amra", Prezime = "Hadžić", Kontakt = "061200300", Jmbg = "1203985175001" },
+                new Vodic { Ime = "Kenan", Prezime = "Bešlić", Kontakt = "062200301", Jmbg = "0507990170002" },
+                new Vodic { Ime = "Lamija", Prezime = "Karić", Kontakt = "061200302", Jmbg = "2311992175003" },
+                new Vodic { Ime = "Dino", Prezime = "Ramić", Kontakt = "063200303", Jmbg = "1408987170004" },
+                new Vodic { Ime = "Nermina", Prezime = "Zukić", Kontakt = "061200304", Jmbg = "0902991175005" },
+                new Vodic { Ime = "Faruk", Prezime = "Alić", Kontakt = "062200305", Jmbg = "3006986170006" },
             };
             context.Vodic.AddRange(vodici);
             context.SaveChanges();
@@ -123,22 +124,21 @@ namespace TuristickaAgencija.Services.Database
 
             Uloge Uloga(string naziv) => uloge.First(u => u.Naziv == naziv);
 
-            // Lozinka za sve korisnike je: test
             var korisnici = new List<Korisnici>
             {
-                NoviKorisnik("Mirnes", "Turković", "desktop@turisticka-agencija.ba", "061111111", "desktop", Uloga(UlogeNazivi.Admin)),
-                NoviKorisnik("Amila", "Turković", "mobile@turisticka-agencija.ba", "062222222", "mobile", Uloga(UlogeNazivi.Klijent)),
-                NoviKorisnik("Meho", "Mehić", "meho@mail.com", "061478951", "mmeho", Uloga(UlogeNazivi.Klijent)),
-                NoviKorisnik("Suljo", "Suljić", "suljo@mail.com", "060147895", "ssuljo", Uloga(UlogeNazivi.Klijent)),
-                NoviKorisnik("Mujo", "Mujić", "mujo@mail.com", "060147896", "mmujo", Uloga(UlogeNazivi.Klijent)),
-                NoviKorisnik("Kemo", "Mujić", "kemo@mail.com", "060147885", "kmujic", Uloga(UlogeNazivi.Klijent)),
-                NoviKorisnik("Lejla", "Hasić", "lejla@mail.com", "062555111", "lejlah", Uloga(UlogeNazivi.Klijent)),
-                NoviKorisnik("Emina", "Kovač", "emina@mail.com", "063555222", "eminak", Uloga(UlogeNazivi.Klijent)),
-                NoviKorisnik("Haris", "Begić", "haris@mail.com", "061555333", "harisb", Uloga(UlogeNazivi.Klijent)),
-                NoviKorisnik("Adnan", "Omerović", "adnan@mail.com", "062555444", "adnano", Uloga(UlogeNazivi.Klijent)),
-                NoviKorisnik("Selma", "Delić", "selma@mail.com", "061555555", "selmad", Uloga(UlogeNazivi.Klijent)),
-                NoviKorisnik("Tarik", "Mehmedović", "tarik@mail.com", "062555666", "tarikm", Uloga(UlogeNazivi.Klijent)),
-                NoviKorisnik("Aida", "Softić", "aida@mail.com", "061555777", "aidas", Uloga(UlogeNazivi.Klijent)),
+                NoviKorisnik("Mirnes", "Turković", "desktop@turisticka-agencija.ba", "061111111", "desktop", Uloga(UlogeNazivi.Admin), "1505998170011", "Mostar", "Maršala Tita 12, Mostar"),
+                NoviKorisnik("Amila", "Turković", "mobile@turisticka-agencija.ba", "062222222", "mobile", Uloga(UlogeNazivi.Klijent), "2208999175012", "Mostar", "Bulevar 8, Mostar"),
+                NoviKorisnik("Meho", "Mehić", "meho@mail.com", "061478951", "mmeho", Uloga(UlogeNazivi.Klijent), "1201980170014", "Zenica", "Titova 5, Zenica"),
+                NoviKorisnik("Suljo", "Suljić", "suljo@mail.com", "060147895", "ssuljo", Uloga(UlogeNazivi.Klijent), "1902978170015", "Tuzla", "Slatina 3, Tuzla"),
+                NoviKorisnik("Mujo", "Mujić", "mujo@mail.com", "060147896", "mmujo", Uloga(UlogeNazivi.Klijent), "2503982170016", "Sarajevo", "Zmaja od Bosne 44, Sarajevo"),
+                NoviKorisnik("Kemo", "Mujić", "kemo@mail.com", "060147885", "kmujic", Uloga(UlogeNazivi.Klijent), "0804991170017", "Travnik", "Bosanska 71, Travnik"),
+                NoviKorisnik("Lejla", "Hasić", "lejla@mail.com", "062555111", "lejlah", Uloga(UlogeNazivi.Klijent), "1705993175018", "Sarajevo", "Hamdije Čemerlića 9, Sarajevo"),
+                NoviKorisnik("Emina", "Kovač", "emina@mail.com", "063555222", "eminak", Uloga(UlogeNazivi.Klijent), "2906995175019", "Bihać", "Bosanska 15, Bihać"),
+                NoviKorisnik("Haris", "Begić", "haris@mail.com", "061555333", "harisb", Uloga(UlogeNazivi.Klijent), "0607988170020", "Mostar", "Kralja Tomislava 2, Mostar"),
+                NoviKorisnik("Adnan", "Omerović", "adnan@mail.com", "062555444", "adnano", Uloga(UlogeNazivi.Klijent), "1108990170021", "Tuzla", "Armije BiH 10, Tuzla"),
+                NoviKorisnik("Selma", "Delić", "selma@mail.com", "061555555", "selmad", Uloga(UlogeNazivi.Klijent), "2409996175022", "Konjic", "Varda 6, Konjic"),
+                NoviKorisnik("Tarik", "Mehmedović", "tarik@mail.com", "062555666", "tarikm", Uloga(UlogeNazivi.Klijent), "0210001170023", "Zenica", "Londža 18, Zenica"),
+                NoviKorisnik("Aida", "Softić", "aida@mail.com", "061555777", "aidas", Uloga(UlogeNazivi.Klijent), "1311994175024", "Sarajevo", "Grbavička 31, Sarajevo"),
             };
             context.Korisnici.AddRange(korisnici);
             context.SaveChanges();
@@ -165,6 +165,21 @@ namespace TuristickaAgencija.Services.Database
                 new Putovanja { NazivPutovanja = "Venecija i Verona", OpisPutovanja = "Trg sv. Marka, vožnja gondolom i Julijin balkon u Veroni.", CijenaPutovanja = 540, DatumPolaska = danas.AddDays(65), DatumDolaska = danas.AddDays(69), BrojMjesta = 40, Grad = Grad("Venecija"), Prevoz = prevozi[1], Smjestaj = smjestaji[1], Slika = slika },
             };
             context.Putovanja.AddRange(putovanja);
+
+            var prosliTermini = putovanja.Select((p, i) => p.DatumDolaska < danas ? p : new Putovanja
+            {
+                NazivPutovanja = p.NazivPutovanja,
+                OpisPutovanja = p.OpisPutovanja,
+                CijenaPutovanja = p.CijenaPutovanja,
+                DatumPolaska = p.DatumPolaska.AddDays(-364),
+                DatumDolaska = p.DatumDolaska.AddDays(-364),
+                BrojMjesta = p.BrojMjesta,
+                Grad = p.Grad,
+                Prevoz = p.Prevoz,
+                Smjestaj = p.Smjestaj,
+                Slika = p.Slika
+            }).ToList();
+            context.Putovanja.AddRange(prosliTermini.Except(putovanja));
             context.SaveChanges();
 
             var vodiciPutovanja = new (int Putovanje, int Vodic)[]
@@ -172,8 +187,10 @@ namespace TuristickaAgencija.Services.Database
                 (1, 1), (1, 4), (2, 2), (3, 3), (3, 6), (4, 4), (5, 5), (5, 2), (6, 6), (7, 1), (7, 4), (8, 2), (9, 3), (9, 6), (10, 4), (11, 5), (11, 2), (12, 6), (13, 1), (13, 4), (14, 2), (15, 3), (15, 6), (16, 4)
             };
             context.VodiciPutovanja.AddRange(vodiciPutovanja.Select(x => new VodiciPutovanja { Putovanje = putovanja[x.Putovanje - 1], Vodic = vodici[x.Vodic - 1] }));
+            context.VodiciPutovanja.AddRange(vodiciPutovanja
+                .Where(x => prosliTermini[x.Putovanje - 1] != putovanja[x.Putovanje - 1])
+                .Select(x => new VodiciPutovanja { Putovanje = prosliTermini[x.Putovanje - 1], Vodic = vodici[x.Vodic - 1] }));
 
-            // Ocjene (korisnik, putovanje, ocjena) - dovoljno preklapanja da user-based CF ima smisla.
             var ocjene = new (string Korisnik, int Putovanje, int Ocjena)[]
             {
                 ("mobile", 1, 5), ("mobile", 4, 5), ("mobile", 2, 2), ("mobile", 10, 2), ("mobile", 3, 3), ("mobile", 9, 2),
@@ -196,14 +213,20 @@ namespace TuristickaAgencija.Services.Database
                 ("aidas", 12, 3), ("aidas", 14, 5), ("aidas", 11, 3), ("aidas", 7, 5), ("aidas", 9, 2), ("aidas", 15, 5),
                 ("aidas", 4, 5), ("aidas", 2, 3), ("aidas", 13, 4), ("aidas", 1, 5),
             };
-            context.Ocjene.AddRange(ocjene.Select((x, i) => new Ocjene { Korisnik = Korisnik(x.Korisnik), Putovanje = putovanja[x.Putovanje - 1], Ocjena = x.Ocjena, Datum = danas.AddDays(-(i % 60)) }));
+            context.Ocjene.AddRange(ocjene.Select((x, i) => new Ocjene { Korisnik = Korisnik(x.Korisnik), Putovanje = prosliTermini[x.Putovanje - 1], Ocjena = x.Ocjena, Datum = prosliTermini[x.Putovanje - 1].DatumDolaska.AddDays(1 + i % 10) }));
 
             var rezervacije = new List<Rezervacija>();
             var uplate = new List<Uplate>();
-            void Rezervisi(string korisnik, int putovanje, int brojOsoba, string status, params (int DanaPrije, double Udio)[] placanja)
+            void Rezervisi(string korisnik, int putovanje, int brojOsoba, string status, params (int DanaPrije, double Udio)[] placanja) =>
+                RezervisiTermin(korisnik, putovanja[putovanje - 1], brojOsoba, status, placanja);
+
+            void RezervisiTermin(string korisnik, Putovanja p, int brojOsoba, string status, (int DanaPrije, double Udio)[] placanja)
             {
                 var k = Korisnik(korisnik);
-                var p = putovanja[putovanje - 1];
+                if (status == StatusRezervacije.Potvrdjeno && p.DatumDolaska < danas)
+                {
+                    status = StatusRezervacije.Zavrseno;
+                }
                 var prvaUplata = placanja.Length > 0 ? placanja.Max(x => x.DanaPrije) : 3;
                 var r = new Rezervacija
                 {
@@ -211,11 +234,32 @@ namespace TuristickaAgencija.Services.Database
                     Korisnik = k,
                     Putovanje = p,
                     BrojOsoba = brojOsoba,
+                    CijenaPoOsobi = p.CijenaPutovanja,
                     Status = status,
+                    RazlogOtkazivanja = status == StatusRezervacije.Otkazano ? "Otkazao klijent" : null,
                     DatumRezervacije = danas.AddDays(-prvaUplata - 1),
                     Napomena = brojOsoba > 2 ? "Porodična rezervacija" : null
                 };
                 rezervacije.Add(r);
+
+                void Historija(string stari, string novi, DateTime datum, Korisnici izvrsio, string razlog = null)
+                {
+                    r.DatumIzmjene = datum;
+                    r.Historija.Add(new RezervacijaHistorija { StariStatus = stari, NoviStatus = novi, Datum = datum, Korisnik = izvrsio, Razlog = razlog });
+                }
+                Historija(null, StatusRezervacije.UObradi, r.DatumRezervacije, k);
+                if (status == StatusRezervacije.Otkazano)
+                {
+                    Historija(StatusRezervacije.UObradi, status, r.DatumRezervacije.AddDays(1), k, r.RazlogOtkazivanja);
+                }
+                if (status == StatusRezervacije.Potvrdjeno || status == StatusRezervacije.Zavrseno)
+                {
+                    Historija(StatusRezervacije.UObradi, StatusRezervacije.Potvrdjeno, danas.AddDays(-placanja.Min(x => x.DanaPrije)).AddHours(10), null, "Uplaćen cijeli iznos");
+                }
+                if (status == StatusRezervacije.Zavrseno)
+                {
+                    Historija(StatusRezervacije.Potvrdjeno, status, p.DatumDolaska, null);
+                }
                 foreach (var (danaPrije, udio) in placanja)
                 {
                     uplate.Add(new Uplate { Rezervacija = r, Korisnik = k, Datum = danas.AddDays(-danaPrije).AddHours(10), Iznos = Math.Round(p.CijenaPutovanja * brojOsoba * udio, 2) });
@@ -252,6 +296,15 @@ namespace TuristickaAgencija.Services.Database
             Rezervisi("aidas", 8, 3, StatusRezervacije.Potvrdjeno, (30, 1.0));
             Rezervisi("aidas", 15, 3, StatusRezervacije.Potvrdjeno, (8, 1.0));
             Rezervisi("tarikm", 11, 2, StatusRezervacije.Otkazano);
+
+            foreach (var x in ocjene)
+            {
+                var termin = prosliTermini[x.Putovanje - 1];
+                if (!rezervacije.Any(r => r.Korisnik == Korisnik(x.Korisnik) && r.Putovanje == termin))
+                {
+                    RezervisiTermin(x.Korisnik, termin, 1, StatusRezervacije.Zavrseno, new[] { ((danas - termin.DatumPolaska).Days + 20, 1.0) });
+                }
+            }
             context.Rezervacija.AddRange(rezervacije);
             context.Uplate.AddRange(uplate);
 
@@ -280,7 +333,7 @@ namespace TuristickaAgencija.Services.Database
 
             var obavijesti = new (string Korisnik, string Naziv, string Sadrzaj)[]
             {
-                (null, "Nova sezona putovanja", "Objavljena je nova ponuda putovanja za jesen i zimu. Rani booking popust 10% do kraja mjeseca."),
+                (null, "Nova sezona putovanja", "Objavljena je nova ponuda putovanja za jesen i zimu. Mjesta su ograničena, rezervišite na vrijeme."),
                 (null, "Advent u Zagrebu", "Otvorene su prijave za adventska putovanja u Zagreb i Beč."),
                 ("mobile", "Podsjetnik za uplatu", "Podsjećamo vas da je ostatak iznosa za rezervaciju potrebno uplatiti najkasnije 48 sati prije polaska."),
                 ("mmeho", "Promjena termina", "Polazak za Barcelonu je pomjeren za 2 sata ranije."),

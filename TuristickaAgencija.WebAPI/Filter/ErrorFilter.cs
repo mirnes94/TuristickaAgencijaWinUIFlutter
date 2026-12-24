@@ -1,14 +1,11 @@
 using System.Net;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.EntityFrameworkCore;
 using TuristickaAgencija.Services.Exceptions;
 
 namespace TuristickaAgencija.WebAPI.Filter
 {
-    /// <summary>
-    /// Pretvara izuzetke u odgovore oblika { "errors": { "ERROR": ["poruka"] } }
-    /// (isti oblik kao automatska validacija modela, pa UI parsira greske na jedan nacin).
-    /// </summary>
     public class ErrorFilter : ExceptionFilterAttribute
     {
         private readonly ILogger<ErrorFilter> _logger;
@@ -33,9 +30,17 @@ namespace TuristickaAgencija.WebAPI.Filter
                     status = HttpStatusCode.Forbidden;
                     poruka = ex.Message;
                     break;
+                case UnauthorizedException ex:
+                    status = HttpStatusCode.Unauthorized;
+                    poruka = ex.Message;
+                    break;
                 case UserException ex:
                     status = HttpStatusCode.BadRequest;
                     poruka = ex.Message;
+                    break;
+                case DbUpdateConcurrencyException:
+                    status = HttpStatusCode.Conflict;
+                    poruka = "Podaci su u međuvremenu promijenjeni. Osvježite prikaz i pokušajte ponovo.";
                     break;
                 default:
                     _logger.LogError(context.Exception, "Neočekivana greška");

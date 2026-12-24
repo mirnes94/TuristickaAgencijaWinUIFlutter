@@ -1,6 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-
 namespace TuristickaAgencija.Model
 {
     public partial class Vodic
@@ -10,6 +7,6 @@ namespace TuristickaAgencija.Model
         public string Prezime { get; set; }
         public string Kontakt { get; set; }
         public string Jmbg { get; set; }
-        public byte[] Slika { get; set; }
+        public bool ImaSliku { get; set; }
     }
 }
