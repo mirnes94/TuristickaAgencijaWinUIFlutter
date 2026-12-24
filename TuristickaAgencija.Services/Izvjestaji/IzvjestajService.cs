@@ -46,12 +46,19 @@ namespace TuristickaAgencija.Services.Izvjestaji
                 Putovanje = x.Rezervacija?.Putovanje?.NazivPutovanja ?? "-"
             }).ToList();
 
+            var povrati = await _context.PovratNovca.AsNoTracking()
+                .Where(x => x.Datum >= od && x.Datum < doDatuma)
+                .SumAsync(x => x.Iznos);
+            var ukupno = stavke.Sum(x => x.Iznos);
+
             return new UplateIzvjestaj
             {
                 Godina = godina,
                 Mjesec = mjesec,
                 BrojUplata = stavke.Count,
-                UkupanIznos = Math.Round(stavke.Sum(x => x.Iznos), 2),
+                UkupanIznos = Math.Round(ukupno, 2),
+                UkupnoPovrata = Math.Round(povrati, 2),
+                Neto = Math.Round(ukupno - povrati, 2),
                 ProsjecnaUplata = stavke.Count > 0 ? Math.Round(stavke.Average(x => x.Iznos), 2) : 0,
                 Stavke = stavke,
                 PoPutovanjima = stavke
@@ -62,16 +69,79 @@ namespace TuristickaAgencija.Services.Izvjestaji
             };
         }
 
+        public async Task<PopunjenostIzvjestaj> PopunjenostAsync(DateTime od, DateTime doDatuma)
+        {
+            od = od.Date;
+            var kraj = doDatuma.Date.AddDays(1);
+
+            var putovanja = await _context.Putovanja.AsNoTracking()
+                .Where(x => x.DatumPolaska >= od && x.DatumPolaska < kraj)
+                .OrderBy(x => x.DatumPolaska).ThenBy(x => x.NazivPutovanja)
+                .Select(x => new { x.Id, x.NazivPutovanja, Destinacija = x.Grad.NazivGrada, x.DatumPolaska, x.BrojMjesta })
+                .ToListAsync();
+            var rezervacije = (await _context.Rezervacija.AsNoTracking()
+                .Where(x => x.Putovanje.DatumPolaska >= od && x.Putovanje.DatumPolaska < kraj)
+                .Select(x => new { x.PutovanjeId, x.BrojOsoba, Otkazana = x.Status == StatusRezervacije.Otkazano })
+                .ToListAsync()).ToLookup(x => x.PutovanjeId);
+            var uplate = (await _context.Uplate.AsNoTracking()
+                .Where(x => x.Rezervacija.Putovanje.DatumPolaska >= od && x.Rezervacija.Putovanje.DatumPolaska < kraj)
+                .Select(x => new { x.Rezervacija.PutovanjeId, x.Iznos })
+                .ToListAsync()).ToLookup(x => x.PutovanjeId, x => x.Iznos);
+            var povrati = (await _context.PovratNovca.AsNoTracking()
+                .Where(x => x.Rezervacija.Putovanje.DatumPolaska >= od && x.Rezervacija.Putovanje.DatumPolaska < kraj)
+                .Select(x => new { x.Rezervacija.PutovanjeId, x.Iznos })
+                .ToListAsync()).ToLookup(x => x.PutovanjeId, x => x.Iznos);
+
+            static double Procenat(int dio, int cjelina) => cjelina > 0 ? Math.Round(100.0 * dio / cjelina, 1) : 0;
+
+            var stavke = putovanja.Select(p =>
+            {
+                var rezervisano = rezervacije[p.Id].Where(x => !x.Otkazana).Sum(x => x.BrojOsoba);
+                return new PopunjenostStavka
+                {
+                    Putovanje = p.NazivPutovanja,
+                    Destinacija = p.Destinacija,
+                    DatumPolaska = p.DatumPolaska,
+                    BrojMjesta = p.BrojMjesta,
+                    RezervisanoMjesta = rezervisano,
+                    Popunjenost = Procenat(rezervisano, p.BrojMjesta),
+                    OtkazanihRezervacija = rezervacije[p.Id].Count(x => x.Otkazana),
+                    Prihod = Math.Round(uplate[p.Id].Sum() - povrati[p.Id].Sum(), 2)
+                };
+            }).ToList();
+
+            var mjesta = stavke.Sum(x => x.BrojMjesta);
+            var ukupnoRezervisano = stavke.Sum(x => x.RezervisanoMjesta);
+            return new PopunjenostIzvjestaj
+            {
+                DatumOd = od,
+                DatumDo = doDatuma.Date,
+                UkupnoMjesta = mjesta,
+                RezervisanoMjesta = ukupnoRezervisano,
+                Popunjenost = Procenat(ukupnoRezervisano, mjesta),
+                OtkazanihRezervacija = stavke.Sum(x => x.OtkazanihRezervacija),
+                Prihod = Math.Round(stavke.Sum(x => x.Prihod), 2),
+                Stavke = stavke
+            };
+        }
+
         public async Task<DashboardStatistika> DashboardAsync()
         {
             var danas = DateTime.Today;
             var pocetakMjeseca = new DateTime(danas.Year, danas.Month, 1);
             var prije6Mjeseci = pocetakMjeseca.AddMonths(-5);
 
-            var uplate = await _context.Uplate
-                .AsNoTracking()
-                .Select(x => new { x.Datum, x.Iznos })
-                .ToListAsync();
+            var uplateUkupno = await _context.Uplate.SumAsync(x => x.Iznos);
+            var povratiUkupno = await _context.PovratNovca.SumAsync(x => x.Iznos);
+            var uplateMjesecno = await _context.Uplate.Where(x => x.Datum >= prije6Mjeseci)
+                .GroupBy(x => new { x.Datum.Year, x.Datum.Month })
+                .Select(g => new { g.Key.Year, g.Key.Month, Iznos = g.Sum(x => x.Iznos) }).ToListAsync();
+            var povratiMjesecno = await _context.PovratNovca.Where(x => x.Datum >= prije6Mjeseci)
+                .GroupBy(x => new { x.Datum.Year, x.Datum.Month })
+                .Select(g => new { g.Key.Year, g.Key.Month, Iznos = g.Sum(x => x.Iznos) }).ToListAsync();
+            double Prihod(DateTime m) => Math.Round(
+                uplateMjesecno.Where(x => x.Year == m.Year && x.Month == m.Month).Sum(x => x.Iznos)
+                - povratiMjesecno.Where(x => x.Year == m.Year && x.Month == m.Month).Sum(x => x.Iznos), 2);
 
             var najpopularnija = await _context.Rezervacija
                 .AsNoTracking()
@@ -88,7 +158,7 @@ namespace TuristickaAgencija.Services.Izvjestaji
                 {
                     Godina = m.Year,
                     Mjesec = m.Month,
-                    Iznos = Math.Round(uplate.Where(u => u.Datum.Year == m.Year && u.Datum.Month == m.Month).Sum(u => u.Iznos), 2)
+                    Iznos = Prihod(m)
                 })
                 .ToList();
 
@@ -99,8 +169,8 @@ namespace TuristickaAgencija.Services.Izvjestaji
                 BrojAktivnihPutovanja = await _context.Putovanja.CountAsync(x => x.DatumPolaska >= danas),
                 BrojRezervacija = await _context.Rezervacija.CountAsync(),
                 RezervacijeUObradi = await _context.Rezervacija.CountAsync(x => x.Status == StatusRezervacije.UObradi),
-                PrihodOvajMjesec = Math.Round(uplate.Where(x => x.Datum >= pocetakMjeseca).Sum(x => x.Iznos), 2),
-                PrihodUkupno = Math.Round(uplate.Sum(x => x.Iznos), 2),
+                PrihodOvajMjesec = Prihod(pocetakMjeseca),
+                PrihodUkupno = Math.Round(uplateUkupno - povratiUkupno, 2),
                 NajpopularnijaPutovanja = najpopularnija,
                 PrihodPoMjesecima = poMjesecima
             };

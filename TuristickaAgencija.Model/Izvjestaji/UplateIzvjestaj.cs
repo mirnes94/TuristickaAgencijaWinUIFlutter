@@ -10,6 +10,8 @@ namespace TuristickaAgencija.Model.Izvjestaji
         public int BrojUplata { get; set; }
         public double UkupanIznos { get; set; }
         public double ProsjecnaUplata { get; set; }
+        public double UkupnoPovrata { get; set; }
+        public double Neto { get; set; }
         public List<UplataStavka> Stavke { get; set; } = new List<UplataStavka>();
         public List<PutovanjePrihod> PoPutovanjima { get; set; } = new List<PutovanjePrihod>();
     }

@@ -25,6 +25,12 @@ namespace TuristickaAgencija.WebAPI.Controllers
             return _service.UplateZaMjesecAsync(request.Godina, request.Mjesec);
         }
 
+        [HttpGet("Popunjenost")]
+        public Task<PopunjenostIzvjestaj> Popunjenost([FromQuery] PopunjenostIzvjestajRequest request)
+        {
+            return _service.PopunjenostAsync(request.DatumOd.Value, request.DatumDo.Value);
+        }
+
         [HttpGet("Dashboard")]
         public Task<DashboardStatistika> Dashboard()
         {
