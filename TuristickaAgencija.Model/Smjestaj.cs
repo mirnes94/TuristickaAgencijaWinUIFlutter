@@ -1,6 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-
 namespace TuristickaAgencija.Model
 {
     public class Smjestaj
@@ -10,6 +7,6 @@ namespace TuristickaAgencija.Model
         public string OpisSmjestaja { get; set; }
         public float CijenaNocenja { get; set; }
         public string TipSobe { get; set; }
-        public byte[] Slika { get; set; }
+        public bool ImaSliku { get; set; }
     }
 }

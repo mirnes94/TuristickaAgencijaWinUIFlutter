@@ -15,17 +15,6 @@ namespace TuristickaAgencija.Services.Putovanja
         {
         }
 
-        protected override IQueryable<Database.Putovanja> AddInclude(IQueryable<Database.Putovanja> query)
-        {
-            return query
-                .Include(x => x.Grad)
-                .Include(x => x.Smjestaj)
-                .Include(x => x.Prevoz).ThenInclude(x => x.Firma)
-                .Include(x => x.Ocjene)
-                .Include(x => x.VodiciPutovanja).ThenInclude(x => x.Vodic)
-                .AsSplitQuery();
-        }
-
         protected override IQueryable<Database.Putovanja> AddFilter(IQueryable<Database.Putovanja> query, PutovanjaSearchRequest search)
         {
             if (!string.IsNullOrWhiteSpace(search.NazivPutovanja))
@@ -50,7 +39,8 @@ namespace TuristickaAgencija.Services.Putovanja
 
         protected override IQueryable<Database.Putovanja> AddOrder(IQueryable<Database.Putovanja> query)
         {
-            return query.OrderBy(x => x.DatumPolaska);
+            var danas = DateTime.Today;
+            return query.OrderBy(x => x.DatumPolaska < danas).ThenBy(x => x.DatumPolaska);
         }
 
         protected override Task BeforeInsertAsync(PutovanjaInsertUpdateRequest request)

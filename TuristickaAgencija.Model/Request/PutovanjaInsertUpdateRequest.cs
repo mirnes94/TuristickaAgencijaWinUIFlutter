@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
@@ -35,6 +35,7 @@ namespace TuristickaAgencija.Model.Request
         [Range(1, int.MaxValue, ErrorMessage = "Odaberite smjestaj.")]
         public int SmjestajId { get; set; }
 
+        [SlikaFormat]
         public byte[] Slika { get; set; }
 
         public List<int> Vodici { get; set; } = new List<int>();

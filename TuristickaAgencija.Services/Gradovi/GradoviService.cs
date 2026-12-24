@@ -1,9 +1,7 @@
 using AutoMapper;
-using Microsoft.EntityFrameworkCore;
 using TuristickaAgencija.Model.Request;
 using TuristickaAgencija.Services.Base;
 using TuristickaAgencija.Services.Database;
-using TuristickaAgencija.Services.Exceptions;
 
 namespace TuristickaAgencija.Services.Gradovi
 {
@@ -12,11 +10,6 @@ namespace TuristickaAgencija.Services.Gradovi
     {
         public GradoviService(TuristickaAgencijaContext context, IMapper mapper) : base(context, mapper)
         {
-        }
-
-        protected override IQueryable<Database.Gradovi> AddInclude(IQueryable<Database.Gradovi> query)
-        {
-            return query.Include(x => x.Drzava);
         }
 
         protected override IQueryable<Database.Gradovi> AddFilter(IQueryable<Database.Gradovi> query, GradoviSearchRequest search)

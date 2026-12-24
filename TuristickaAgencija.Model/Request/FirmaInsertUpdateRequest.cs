@@ -1,5 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace TuristickaAgencija.Model.Request
@@ -22,7 +20,7 @@ namespace TuristickaAgencija.Model.Request
         public string BrojZiroracuna { get; set; }
     }
 
-    public class FirmaSearchRequest
+    public class FirmaSearchRequest : BaseSearchRequest
     {
         public string Naziv { get; set; }
         public int? GradId { get; set; }

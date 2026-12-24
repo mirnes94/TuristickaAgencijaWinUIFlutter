@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TuristickaAgencija.Model;
+using TuristickaAgencija.Model.Request;
 using TuristickaAgencija.Services.Base;
 using TuristickaAgencija.Services.Exceptions;
 using TuristickaAgencija.WebAPI.Security;
@@ -11,7 +12,7 @@ namespace TuristickaAgencija.WebAPI.Controllers
     [Route("api/[controller]")]
     [Authorize]
     public abstract class BaseReadController<TModel, TSearch> : ControllerBase
-        where TSearch : class
+        where TSearch : BaseSearchRequest
     {
         protected readonly IReadService<TModel, TSearch> Service;
 
@@ -21,7 +22,7 @@ namespace TuristickaAgencija.WebAPI.Controllers
         }
 
         [HttpGet]
-        public virtual Task<List<TModel>> Get([FromQuery] TSearch search)
+        public virtual Task<PageResult<TModel>> Get([FromQuery] TSearch search)
         {
             return Service.GetAsync(search);
         }
@@ -31,10 +32,16 @@ namespace TuristickaAgencija.WebAPI.Controllers
         {
             return Service.GetByIdAsync(id);
         }
+
+        [HttpGet("{id:int}/Slika")]
+        public virtual async Task<IActionResult> Slika(int id)
+        {
+            return this.SlikaRezultat(await Service.GetSlikaAsync(id));
+        }
     }
 
     public abstract class AdminCRUDController<TModel, TSearch, TInsert, TUpdate> : BaseReadController<TModel, TSearch>
-        where TSearch : class
+        where TSearch : BaseSearchRequest
     {
         protected new readonly ICRUDService<TModel, TSearch, TInsert, TUpdate> Service;
 
@@ -71,7 +78,7 @@ namespace TuristickaAgencija.WebAPI.Controllers
     [Authorize]
     public abstract class KorisnikovCRUDController<TModel, TSearch, TInsert> : ControllerBase
         where TModel : IKorisnikovZapis
-        where TSearch : class, IKorisnikovaPretraga
+        where TSearch : BaseSearchRequest, IKorisnikovaPretraga
         where TInsert : IKorisnikovZahtjev
     {
         protected readonly ICRUDService<TModel, TSearch, TInsert, TInsert> Service;
@@ -84,7 +91,7 @@ namespace TuristickaAgencija.WebAPI.Controllers
         protected virtual bool OgraniciPregledNaVlasnika => true;
 
         [HttpGet]
-        public Task<List<TModel>> Get([FromQuery] TSearch search)
+        public Task<PageResult<TModel>> Get([FromQuery] TSearch search)
         {
             if (OgraniciPregledNaVlasnika && !User.JeAdmin())
             {

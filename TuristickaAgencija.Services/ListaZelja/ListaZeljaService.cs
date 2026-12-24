@@ -14,11 +14,6 @@ namespace TuristickaAgencija.Services.ListaZelja
         {
         }
 
-        protected override IQueryable<Database.ListaZelja> AddInclude(IQueryable<Database.ListaZelja> query)
-        {
-            return query.Include(x => x.Korisnik).Include(x => x.Putovanje);
-        }
-
         protected override IQueryable<Database.ListaZelja> AddFilter(IQueryable<Database.ListaZelja> query, ListaZeljaSearchRequest search)
         {
             if (search.PutovanjeId.HasValue)

@@ -1,5 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace TuristickaAgencija.Model.Request
@@ -22,6 +20,7 @@ namespace TuristickaAgencija.Model.Request
         [RegularExpression(@"^\d{13}$", ErrorMessage = "JMBG mora imati tacno 13 cifara.")]
         public string Jmbg { get; set; }
 
+        [SlikaFormat]
         public byte[] Slika { get; set; }
     }
 }

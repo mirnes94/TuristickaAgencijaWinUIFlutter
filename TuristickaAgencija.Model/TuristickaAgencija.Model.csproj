@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Dijeljeni DTO/Request/Message modeli. netstandard2.0 da ih mogu koristiti API, Subscriber i (stari) WinUI. -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
   </PropertyGroup>

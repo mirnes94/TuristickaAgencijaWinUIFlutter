@@ -1,5 +1,6 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using TuristickaAgencija.Model.Request;
 using TuristickaAgencija.Services.Database;
 using TuristickaAgencija.Services.Exceptions;
 
@@ -7,8 +8,9 @@ namespace TuristickaAgencija.Services.Base
 {
     public abstract class BaseCRUDService<TModel, TDb, TSearch, TInsert, TUpdate>
         : BaseReadService<TModel, TDb, TSearch>, ICRUDService<TModel, TSearch, TInsert, TUpdate>
+        where TModel : class
         where TDb : class
-        where TSearch : class
+        where TSearch : BaseSearchRequest
     {
         protected BaseCRUDService(TuristickaAgencijaContext context, IMapper mapper) : base(context, mapper)
         {

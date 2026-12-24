@@ -20,4 +20,11 @@ namespace TuristickaAgencija.Services.Exceptions
         {
         }
     }
+
+    public class UnauthorizedException : UserException
+    {
+        public UnauthorizedException(string message) : base(message)
+        {
+        }
+    }
 }
