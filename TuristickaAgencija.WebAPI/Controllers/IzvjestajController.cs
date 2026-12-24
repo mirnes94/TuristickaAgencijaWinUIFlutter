@@ -19,11 +19,16 @@ namespace TuristickaAgencija.WebAPI.Controllers
             _service = service;
         }
 
-        /// <summary>Podaci za izvjestaj o uplatama u odabranom mjesecu (PDF generise desktop aplikacija).</summary>
         [HttpGet("Uplate")]
         public Task<UplateIzvjestaj> Uplate([FromQuery] UplateIzvjestajRequest request)
         {
             return _service.UplateZaMjesecAsync(request.Godina, request.Mjesec);
+        }
+
+        [HttpGet("Popunjenost")]
+        public Task<PopunjenostIzvjestaj> Popunjenost([FromQuery] PopunjenostIzvjestajRequest request)
+        {
+            return _service.PopunjenostAsync(request.DatumOd.Value, request.DatumDo.Value);
         }
 
         [HttpGet("Dashboard")]
