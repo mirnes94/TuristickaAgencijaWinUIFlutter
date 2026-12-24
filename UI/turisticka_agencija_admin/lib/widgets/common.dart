@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../utils/formatters.dart';
+import 'api_slika.dart';
 
 class PretragaTraka extends StatelessWidget {
   final List<Widget> filteri;
@@ -29,17 +30,9 @@ class PretragaTraka extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           ...filteri,
-          FilledButton.tonalIcon(
-            onPressed: onPretrazi,
-            icon: const Icon(Icons.search),
-            label: const Text('Pretraži'),
-          ),
+          FilledButton.tonalIcon(onPressed: onPretrazi, icon: const Icon(Icons.search), label: const Text('Pretraži')),
           if (onDodaj != null)
-            FilledButton.icon(
-              onPressed: onDodaj,
-              icon: const Icon(Icons.add),
-              label: Text(dodajTekst),
-            ),
+            FilledButton.icon(onPressed: onDodaj, icon: const Icon(Icons.add), label: Text(dodajTekst)),
         ],
       ),
     );
@@ -102,7 +95,10 @@ class FilterDropdown<T> extends StatelessWidget {
         initialValue: value,
         isExpanded: true,
         decoration: InputDecoration(labelText: label, border: const OutlineInputBorder(), isDense: true),
-        items: [DropdownMenuItem<T?>(value: null, child: const Text('Svi')), ...items],
+        items: [
+          DropdownMenuItem<T?>(value: null, child: const Text('Svi')),
+          ...items,
+        ],
         onChanged: onChanged,
       ),
     );
@@ -115,6 +111,7 @@ class TabelaPodataka extends StatelessWidget {
   final List<DataColumn> kolone;
   final List<DataRow> redovi;
   final String prazno;
+  final Widget? podnozje;
 
   const TabelaPodataka({
     super.key,
@@ -123,29 +120,43 @@ class TabelaPodataka extends StatelessWidget {
     required this.redovi,
     this.greska,
     this.prazno = 'Nema podataka za zadane kriterije pretrage.',
+    this.podnozje,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Column(
+    children: [
+      Expanded(child: _sadrzaj(context)),
+      if (greska == null && podnozje != null) podnozje!,
+    ],
+  );
+
+  Widget _sadrzaj(BuildContext context) {
     if (ucitavanje) {
       return const Center(child: CircularProgressIndicator());
     }
     if (greska != null) {
       return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.cloud_off, size: 48, color: Colors.grey),
-          const SizedBox(height: 8),
-          Text(greska!, textAlign: TextAlign.center),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off, size: 48, color: Colors.grey),
+            const SizedBox(height: 8),
+            Text(greska!, textAlign: TextAlign.center),
+          ],
+        ),
       );
     }
     if (redovi.isEmpty) {
       return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.inbox_outlined, size: 48, color: Colors.grey),
-          const SizedBox(height: 8),
-          Text(prazno),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.inbox_outlined, size: 48, color: Colors.grey),
+            const SizedBox(height: 8),
+            Text(prazno),
+          ],
+        ),
       );
     }
 
@@ -160,7 +171,9 @@ class TabelaPodataka extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: DataTable(
                 showCheckboxColumn: false,
-                headingRowColor: WidgetStatePropertyAll(Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.5)),
+                headingRowColor: WidgetStatePropertyAll(
+                  Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.5),
+                ),
                 columns: kolone,
                 rows: redovi,
               ),
@@ -175,21 +188,26 @@ class TabelaPodataka extends StatelessWidget {
 class RedAkcije extends StatelessWidget {
   final VoidCallback? onUredi;
   final VoidCallback? onObrisi;
+  final VoidCallback? onDetalji;
 
-  const RedAkcije({super.key, this.onUredi, this.onObrisi});
+  const RedAkcije({super.key, this.onUredi, this.onObrisi, this.onDetalji});
 
   @override
   Widget build(BuildContext context) {
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      if (onUredi != null)
-        IconButton(tooltip: 'Uredi', icon: const Icon(Icons.edit_outlined), onPressed: onUredi),
-      if (onObrisi != null)
-        IconButton(
-          tooltip: 'Obriši',
-          icon: Icon(Icons.delete_outline, color: Colors.red.shade700),
-          onPressed: onObrisi,
-        ),
-    ]);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (onDetalji != null)
+          IconButton(tooltip: 'Detalji', icon: const Icon(Icons.visibility_outlined), onPressed: onDetalji),
+        if (onUredi != null) IconButton(tooltip: 'Uredi', icon: const Icon(Icons.edit_outlined), onPressed: onUredi),
+        if (onObrisi != null)
+          IconButton(
+            tooltip: 'Obriši',
+            icon: Icon(Icons.delete_outline, color: Colors.red.shade700),
+            onPressed: onObrisi,
+          ),
+      ],
+    );
   }
 }
 
@@ -235,20 +253,23 @@ class FormaEkran extends StatelessWidget {
               children: [
                 ...polja.expand((p) => [p, const SizedBox(height: 16)]),
                 const SizedBox(height: 8),
-                Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                  OutlinedButton(
-                    onPressed: spasavanje ? null : () => Navigator.of(context).pop(false),
-                    child: const Text('Odustani'),
-                  ),
-                  const SizedBox(width: 12),
-                  FilledButton.icon(
-                    onPressed: spasavanje ? null : onSacuvaj,
-                    icon: spasavanje
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.save_outlined),
-                    label: const Text('Sačuvaj'),
-                  ),
-                ]),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    OutlinedButton(
+                      onPressed: spasavanje ? null : () => Navigator.of(context).pop(false),
+                      child: const Text('Odustani'),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton.icon(
+                      onPressed: spasavanje ? null : onSacuvaj,
+                      icon: spasavanje
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.save_outlined),
+                      label: const Text('Sačuvaj'),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -259,89 +280,95 @@ class FormaEkran extends StatelessWidget {
 }
 
 InputDecoration poljeDekoracija(String label, {IconData? ikona, String? hint, String? helper}) => InputDecoration(
-      labelText: label,
-      hintText: hint,
-      helperText: helper,
-      prefixIcon: ikona == null ? null : Icon(ikona),
-      border: const OutlineInputBorder(),
-    );
+  labelText: label,
+  hintText: hint,
+  helperText: helper,
+  prefixIcon: ikona == null ? null : Icon(ikona),
+  border: const OutlineInputBorder(),
+);
 
 class DatumPolje extends FormField<DateTime> {
   DatumPolje({
     super.key,
     required String label,
-    DateTime? initialValue,
+    super.initialValue,
     required ValueChanged<DateTime?> onChanged,
     DateTime? firstDate,
     DateTime? lastDate,
     super.validator,
   }) : super(
-          initialValue: initialValue,
-          builder: (state) {
-            return InkWell(
-              onTap: () async {
-                final odabran = await showDatePicker(
-                  context: state.context,
-                  initialDate: state.value ?? DateTime.now(),
-                  firstDate: firstDate ?? DateTime(2000),
-                  lastDate: lastDate ?? DateTime(2100),
-                );
-                if (odabran != null) {
-                  state.didChange(odabran);
-                  onChanged(odabran);
-                }
-              },
-              child: InputDecorator(
-                decoration: poljeDekoracija(label, ikona: Icons.calendar_month_outlined)
-                    .copyWith(errorText: state.errorText),
-                child: Text(state.value == null ? 'Odaberite datum' : formatDatum(state.value)),
-              ),
-            );
-          },
-        );
+         builder: (state) {
+           return InkWell(
+             onTap: () async {
+               final odabran = await showDatePicker(
+                 context: state.context,
+                 initialDate: state.value ?? DateTime.now(),
+                 firstDate: firstDate ?? DateTime(2000),
+                 lastDate: lastDate ?? DateTime(2100),
+               );
+               if (odabran != null) {
+                 state.didChange(odabran);
+                 onChanged(odabran);
+               }
+             },
+             child: InputDecorator(
+               decoration: poljeDekoracija(
+                 label,
+                 ikona: Icons.calendar_month_outlined,
+               ).copyWith(errorText: state.errorText),
+               child: Text(state.value == null ? 'Odaberite datum' : formatDatum(state.value)),
+             ),
+           );
+         },
+       );
 }
 
 class SlikaPolje extends FormField<String> {
   SlikaPolje({
     super.key,
     required String label,
-    String? initialValue,
+    String? postojeca,
     required ValueChanged<String?> onChanged,
     super.validator,
   }) : super(
-          initialValue: initialValue,
-          builder: (state) {
-            final bytes = bytesFromBase64(state.value);
-            return InputDecorator(
-              decoration: poljeDekoracija(label, ikona: Icons.image_outlined).copyWith(errorText: state.errorText),
-              child: Row(children: [
-                if (bytes != null)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.memory(bytes, width: 180, height: 120, fit: BoxFit.cover),
-                  )
-                else
-                  const SizedBox(
-                    width: 180,
-                    height: 120,
-                    child: Center(child: Text('Slika nije odabrana', style: TextStyle(color: Colors.grey))),
-                  ),
-                const SizedBox(width: 16),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.upload_file),
-                  label: Text(bytes == null ? 'Odaberi sliku' : 'Promijeni sliku'),
-                  onPressed: () async {
-                    final rezultat = await FilePicker.pickFiles(type: FileType.image, withData: true);
-                    final fileBytes = rezultat?.files.single.bytes;
-                    if (fileBytes != null) {
-                      final b64 = base64Encode(fileBytes);
-                      state.didChange(b64);
-                      onChanged(b64);
-                    }
-                  },
-                ),
-              ]),
-            );
-          },
-        );
+         builder: (state) {
+           final bytes = bytesFromBase64(state.value);
+           return InputDecorator(
+             decoration: poljeDekoracija(label, ikona: Icons.image_outlined).copyWith(errorText: state.errorText),
+             child: Row(
+               children: [
+                 if (bytes != null)
+                   ClipRRect(
+                     borderRadius: BorderRadius.circular(8),
+                     child: Image.memory(bytes, width: 180, height: 120, fit: BoxFit.cover),
+                   )
+                 else if (postojeca != null)
+                   ApiSlika(postojeca, width: 180, height: 120, zaobljenje: 8)
+                 else
+                   const SizedBox(
+                     width: 180,
+                     height: 120,
+                     child: Center(
+                       child: Text('Slika nije odabrana', style: TextStyle(color: Colors.grey)),
+                     ),
+                   ),
+                 const SizedBox(width: 16),
+                 OutlinedButton.icon(
+                   icon: const Icon(Icons.upload_file),
+                   label: Text(bytes == null && postojeca == null ? 'Odaberi sliku' : 'Promijeni sliku'),
+                   onPressed: () async {
+                     final rezultat = await FilePicker.pickFiles(type: FileType.image, withData: true);
+                     final fileBytes = rezultat?.files.single.bytes;
+                     if (fileBytes != null) {
+                       final b64 = base64Encode(fileBytes);
+                       state.didChange(b64);
+                       onChanged(b64);
+                     }
+                   },
+                 ),
+               ],
+             ),
+           );
+         },
+       );
 }

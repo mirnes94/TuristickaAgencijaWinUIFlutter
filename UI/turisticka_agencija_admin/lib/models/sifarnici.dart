@@ -6,8 +6,7 @@ class Drzava {
 
   Drzava({required this.id, required this.naziv});
 
-  factory Drzava.fromJson(Map<String, dynamic> json) =>
-      Drzava(id: toInt(json['id']), naziv: json['naziv'] ?? '');
+  factory Drzava.fromJson(Map<String, dynamic> json) => Drzava(id: toInt(json['id']), naziv: json['naziv'] ?? '');
 }
 
 class Grad {
@@ -19,11 +18,11 @@ class Grad {
   Grad({required this.id, required this.nazivGrada, required this.drzavaId, this.drzavaNaziv});
 
   factory Grad.fromJson(Map<String, dynamic> json) => Grad(
-        id: toInt(json['id']),
-        nazivGrada: json['nazivGrada'] ?? '',
-        drzavaId: toInt(json['drzavaId']),
-        drzavaNaziv: json['drzavaNaziv'],
-      );
+    id: toInt(json['id']),
+    nazivGrada: json['nazivGrada'] ?? '',
+    drzavaId: toInt(json['drzavaId']),
+    drzavaNaziv: json['drzavaNaziv'],
+  );
 }
 
 class Firma {
@@ -44,13 +43,13 @@ class Firma {
   });
 
   factory Firma.fromJson(Map<String, dynamic> json) => Firma(
-        id: toInt(json['id']),
-        naziv: json['naziv'] ?? '',
-        gradId: toInt(json['gradId']),
-        gradNaziv: json['gradNaziv'],
-        adresa: json['adresa'] ?? '',
-        brojZiroracuna: json['brojZiroracuna'] ?? '',
-      );
+    id: toInt(json['id']),
+    naziv: json['naziv'] ?? '',
+    gradId: toInt(json['gradId']),
+    gradNaziv: json['gradNaziv'],
+    adresa: json['adresa'] ?? '',
+    brojZiroracuna: json['brojZiroracuna'] ?? '',
+  );
 }
 
 class Prevoz {
@@ -73,13 +72,13 @@ class Prevoz {
   String get prikaz => firmaNaziv == null ? tipPrevoza : '$tipPrevoza - $firmaNaziv';
 
   factory Prevoz.fromJson(Map<String, dynamic> json) => Prevoz(
-        id: toInt(json['id']),
-        firmaId: toInt(json['firmaId']),
-        firmaNaziv: json['firmaNaziv'],
-        tipPrevoza: json['tipPrevoza'] ?? '',
-        brojMjesta: toInt(json['brojMjesta']),
-        cijenaPoMjestu: toDouble(json['cijenaPoMjestu']),
-      );
+    id: toInt(json['id']),
+    firmaId: toInt(json['firmaId']),
+    firmaNaziv: json['firmaNaziv'],
+    tipPrevoza: json['tipPrevoza'] ?? '',
+    brojMjesta: toInt(json['brojMjesta']),
+    cijenaPoMjestu: toDouble(json['cijenaPoMjestu']),
+  );
 }
 
 class Smjestaj {
@@ -88,7 +87,7 @@ class Smjestaj {
   final String? opisSmjestaja;
   final double cijenaNocenja;
   final String tipSobe;
-  final String? slika;
+  final bool imaSliku;
 
   Smjestaj({
     required this.id,
@@ -96,17 +95,19 @@ class Smjestaj {
     this.opisSmjestaja,
     required this.cijenaNocenja,
     required this.tipSobe,
-    this.slika,
+    this.imaSliku = false,
   });
 
+  String? get slika => imaSliku ? 'api/Smjestaj/$id/Slika' : null;
+
   factory Smjestaj.fromJson(Map<String, dynamic> json) => Smjestaj(
-        id: toInt(json['id']),
-        nazivSmjestaja: json['nazivSmjestaja'] ?? '',
-        opisSmjestaja: json['opisSmjestaja'],
-        cijenaNocenja: toDouble(json['cijenaNocenja']),
-        tipSobe: json['tipSobe'] ?? '',
-        slika: json['slika'],
-      );
+    id: toInt(json['id']),
+    nazivSmjestaja: json['nazivSmjestaja'] ?? '',
+    opisSmjestaja: json['opisSmjestaja'],
+    cijenaNocenja: toDouble(json['cijenaNocenja']),
+    tipSobe: json['tipSobe'] ?? '',
+    imaSliku: json['imaSliku'] == true,
+  );
 }
 
 class Uloga {
@@ -126,7 +127,7 @@ class Vodic {
   final String prezime;
   final String kontakt;
   final String jmbg;
-  final String? slika;
+  final bool imaSliku;
 
   Vodic({
     required this.id,
@@ -134,17 +135,19 @@ class Vodic {
     required this.prezime,
     required this.kontakt,
     required this.jmbg,
-    this.slika,
+    this.imaSliku = false,
   });
 
   String get imePrezime => '$ime $prezime';
 
+  String? get slika => imaSliku ? 'api/Vodic/$id/Slika' : null;
+
   factory Vodic.fromJson(Map<String, dynamic> json) => Vodic(
-        id: toInt(json['id']),
-        ime: json['ime'] ?? '',
-        prezime: json['prezime'] ?? '',
-        kontakt: json['kontakt'] ?? '',
-        jmbg: json['jmbg'] ?? '',
-        slika: json['slika'],
-      );
+    id: toInt(json['id']),
+    ime: json['ime'] ?? '',
+    prezime: json['prezime'] ?? '',
+    kontakt: json['kontakt'] ?? '',
+    jmbg: json['jmbg'] ?? '',
+    imaSliku: json['imaSliku'] == true,
+  );
 }

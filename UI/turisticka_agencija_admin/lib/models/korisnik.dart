@@ -1,3 +1,4 @@
+import '../utils/formatters.dart';
 import 'json_utils.dart';
 
 class Korisnik {
@@ -10,6 +11,11 @@ class Korisnik {
   final bool status;
   final List<String> uloge;
   final List<int> ulogeIds;
+  final String? jmbg;
+  final DateTime? datumRodjenja;
+  final String? mjestoRodjenja;
+  final String? adresa;
+  final bool imaSliku;
 
   Korisnik({
     required this.id,
@@ -21,21 +27,32 @@ class Korisnik {
     required this.status,
     required this.uloge,
     required this.ulogeIds,
+    this.jmbg,
+    this.datumRodjenja,
+    this.mjestoRodjenja,
+    this.adresa,
+    this.imaSliku = false,
   });
 
   String get imePrezime => '$ime $prezime';
+  String? get slika => imaSliku ? 'api/Korisnici//Slika' : null;
 
   factory Korisnik.fromJson(Map<String, dynamic> json) => Korisnik(
-        id: toInt(json['id']),
-        ime: json['ime'] ?? '',
-        prezime: json['prezime'] ?? '',
-        email: json['email'] ?? '',
-        telefon: json['telefon'] ?? '',
-        korisnickoIme: json['korisnickoIme'] ?? '',
-        status: json['status'] == true,
-        uloge: toStringList(json['uloge']),
-        ulogeIds: ((json['korisniciUloge'] as List?) ?? const [])
-            .map((e) => toInt((e as Map<String, dynamic>)['ulogaId']))
-            .toList(),
-      );
+    id: toInt(json['id']),
+    ime: json['ime'] ?? '',
+    prezime: json['prezime'] ?? '',
+    email: json['email'] ?? '',
+    telefon: json['telefon'] ?? '',
+    korisnickoIme: json['korisnickoIme'] ?? '',
+    status: json['status'] == true,
+    uloge: toStringList(json['uloge']),
+    ulogeIds: ((json['korisniciUloge'] as List?) ?? const [])
+        .map((e) => toInt((e as Map<String, dynamic>)['ulogaId']))
+        .toList(),
+    jmbg: json['jmbg'],
+    datumRodjenja: parseDate(json['datumRodjenja']),
+    mjestoRodjenja: json['mjestoRodjenja'],
+    adresa: json['adresa'],
+    imaSliku: json['imaSliku'] == true,
+  );
 }

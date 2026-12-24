@@ -18,12 +18,12 @@ class UplataStavka {
   });
 
   factory UplataStavka.fromJson(Map<String, dynamic> json) => UplataStavka(
-        datum: parseDate(json['datum']) ?? DateTime.now(),
-        iznos: toDouble(json['iznos']),
-        korisnik: json['korisnik'] ?? '-',
-        rezervacija: json['rezervacija'] ?? '-',
-        putovanje: json['putovanje'] ?? '-',
-      );
+    datum: parseDate(json['datum']) ?? DateTime.now(),
+    iznos: toDouble(json['iznos']),
+    korisnik: json['korisnik'] ?? '-',
+    rezervacija: json['rezervacija'] ?? '-',
+    putovanje: json['putovanje'] ?? '-',
+  );
 }
 
 class PutovanjePrihod {
@@ -34,10 +34,10 @@ class PutovanjePrihod {
   PutovanjePrihod({required this.putovanje, required this.brojUplata, required this.iznos});
 
   factory PutovanjePrihod.fromJson(Map<String, dynamic> json) => PutovanjePrihod(
-        putovanje: json['putovanje'] ?? '-',
-        brojUplata: toInt(json['brojUplata']),
-        iznos: toDouble(json['iznos']),
-      );
+    putovanje: json['putovanje'] ?? '-',
+    brojUplata: toInt(json['brojUplata']),
+    iznos: toDouble(json['iznos']),
+  );
 }
 
 class UplateIzvjestaj {
@@ -46,6 +46,8 @@ class UplateIzvjestaj {
   final int brojUplata;
   final double ukupanIznos;
   final double prosjecnaUplata;
+  final double ukupnoPovrata;
+  final double neto;
   final List<UplataStavka> stavke;
   final List<PutovanjePrihod> poPutovanjima;
 
@@ -55,23 +57,27 @@ class UplateIzvjestaj {
     required this.brojUplata,
     required this.ukupanIznos,
     required this.prosjecnaUplata,
+    required this.ukupnoPovrata,
+    required this.neto,
     required this.stavke,
     required this.poPutovanjima,
   });
 
   factory UplateIzvjestaj.fromJson(Map<String, dynamic> json) => UplateIzvjestaj(
-        godina: toInt(json['godina']),
-        mjesec: toInt(json['mjesec']),
-        brojUplata: toInt(json['brojUplata']),
-        ukupanIznos: toDouble(json['ukupanIznos']),
-        prosjecnaUplata: toDouble(json['prosjecnaUplata']),
-        stavke: ((json['stavke'] as List?) ?? const [])
-            .map((e) => UplataStavka.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        poPutovanjima: ((json['poPutovanjima'] as List?) ?? const [])
-            .map((e) => PutovanjePrihod.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+    godina: toInt(json['godina']),
+    mjesec: toInt(json['mjesec']),
+    brojUplata: toInt(json['brojUplata']),
+    ukupanIznos: toDouble(json['ukupanIznos']),
+    prosjecnaUplata: toDouble(json['prosjecnaUplata']),
+    ukupnoPovrata: toDouble(json['ukupnoPovrata']),
+    neto: toDouble(json['neto']),
+    stavke: ((json['stavke'] as List?) ?? const [])
+        .map((e) => UplataStavka.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    poPutovanjima: ((json['poPutovanjima'] as List?) ?? const [])
+        .map((e) => PutovanjePrihod.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
 }
 
 class PopularnoPutovanje {
@@ -82,10 +88,10 @@ class PopularnoPutovanje {
   PopularnoPutovanje({required this.putovanje, required this.brojRezervacija, required this.brojOsoba});
 
   factory PopularnoPutovanje.fromJson(Map<String, dynamic> json) => PopularnoPutovanje(
-        putovanje: json['putovanje'] ?? '-',
-        brojRezervacija: toInt(json['brojRezervacija']),
-        brojOsoba: toInt(json['brojOsoba']),
-      );
+    putovanje: json['putovanje'] ?? '-',
+    brojRezervacija: toInt(json['brojRezervacija']),
+    brojOsoba: toInt(json['brojOsoba']),
+  );
 }
 
 class MjesecniPrihod {
@@ -95,11 +101,8 @@ class MjesecniPrihod {
 
   MjesecniPrihod({required this.godina, required this.mjesec, required this.iznos});
 
-  factory MjesecniPrihod.fromJson(Map<String, dynamic> json) => MjesecniPrihod(
-        godina: toInt(json['godina']),
-        mjesec: toInt(json['mjesec']),
-        iznos: toDouble(json['iznos']),
-      );
+  factory MjesecniPrihod.fromJson(Map<String, dynamic> json) =>
+      MjesecniPrihod(godina: toInt(json['godina']), mjesec: toInt(json['mjesec']), iznos: toDouble(json['iznos']));
 }
 
 class DashboardStatistika {
@@ -126,20 +129,20 @@ class DashboardStatistika {
   });
 
   factory DashboardStatistika.fromJson(Map<String, dynamic> json) => DashboardStatistika(
-        brojKorisnika: toInt(json['brojKorisnika']),
-        brojPutovanja: toInt(json['brojPutovanja']),
-        brojAktivnihPutovanja: toInt(json['brojAktivnihPutovanja']),
-        brojRezervacija: toInt(json['brojRezervacija']),
-        rezervacijeUObradi: toInt(json['rezervacijeUObradi']),
-        prihodOvajMjesec: toDouble(json['prihodOvajMjesec']),
-        prihodUkupno: toDouble(json['prihodUkupno']),
-        najpopularnijaPutovanja: ((json['najpopularnijaPutovanja'] as List?) ?? const [])
-            .map((e) => PopularnoPutovanje.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        prihodPoMjesecima: ((json['prihodPoMjesecima'] as List?) ?? const [])
-            .map((e) => MjesecniPrihod.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+    brojKorisnika: toInt(json['brojKorisnika']),
+    brojPutovanja: toInt(json['brojPutovanja']),
+    brojAktivnihPutovanja: toInt(json['brojAktivnihPutovanja']),
+    brojRezervacija: toInt(json['brojRezervacija']),
+    rezervacijeUObradi: toInt(json['rezervacijeUObradi']),
+    prihodOvajMjesec: toDouble(json['prihodOvajMjesec']),
+    prihodUkupno: toDouble(json['prihodUkupno']),
+    najpopularnijaPutovanja: ((json['najpopularnijaPutovanja'] as List?) ?? const [])
+        .map((e) => PopularnoPutovanje.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    prihodPoMjesecima: ((json['prihodPoMjesecima'] as List?) ?? const [])
+        .map((e) => MjesecniPrihod.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
 }
 
 class SlicanKorisnik {
@@ -156,11 +159,11 @@ class SlicanKorisnik {
   });
 
   factory SlicanKorisnik.fromJson(Map<String, dynamic> json) => SlicanKorisnik(
-        korisnikId: toInt(json['korisnikId']),
-        imePrezime: json['imePrezime'] ?? '',
-        slicnost: toDouble(json['slicnost']),
-        zajednickihOcjena: toInt(json['zajednickihOcjena']),
-      );
+    korisnikId: toInt(json['korisnikId']),
+    imePrezime: json['imePrezime'] ?? '',
+    slicnost: toDouble(json['slicnost']),
+    zajednickihOcjena: toInt(json['zajednickihOcjena']),
+  );
 }
 
 class PreporucenoPutovanje {
@@ -168,20 +171,23 @@ class PreporucenoPutovanje {
   final double predvidjenaOcjena;
   final int brojSusjeda;
   final String izvor;
+  final String objasnjenje;
 
   PreporucenoPutovanje({
     required this.putovanje,
     required this.predvidjenaOcjena,
     required this.brojSusjeda,
     required this.izvor,
+    required this.objasnjenje,
   });
 
   factory PreporucenoPutovanje.fromJson(Map<String, dynamic> json) => PreporucenoPutovanje(
-        putovanje: Putovanje.fromJson(json['putovanje'] as Map<String, dynamic>),
-        predvidjenaOcjena: toDouble(json['predvidjenaOcjena']),
-        brojSusjeda: toInt(json['brojSusjeda']),
-        izvor: json['izvor'] ?? '',
-      );
+    putovanje: Putovanje.fromJson(json['putovanje'] as Map<String, dynamic>),
+    predvidjenaOcjena: toDouble(json['predvidjenaOcjena']),
+    brojSusjeda: toInt(json['brojSusjeda']),
+    izvor: json['izvor'] ?? '',
+    objasnjenje: json['objasnjenje'] ?? '',
+  );
 }
 
 class PreporukaRezultat {
@@ -202,15 +208,59 @@ class PreporukaRezultat {
   });
 
   factory PreporukaRezultat.fromJson(Map<String, dynamic> json) => PreporukaRezultat(
-        korisnikId: toInt(json['korisnikId']),
-        korisnikImePrezime: json['korisnikImePrezime'] ?? '',
-        prosjecnaOcjenaKorisnika: toDouble(json['prosjecnaOcjenaKorisnika']),
-        brojOcjenaKorisnika: toInt(json['brojOcjenaKorisnika']),
-        susjedi: ((json['susjedi'] as List?) ?? const [])
-            .map((e) => SlicanKorisnik.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        preporuke: ((json['preporuke'] as List?) ?? const [])
-            .map((e) => PreporucenoPutovanje.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+    korisnikId: toInt(json['korisnikId']),
+    korisnikImePrezime: json['korisnikImePrezime'] ?? '',
+    prosjecnaOcjenaKorisnika: toDouble(json['prosjecnaOcjenaKorisnika']),
+    brojOcjenaKorisnika: toInt(json['brojOcjenaKorisnika']),
+    susjedi: ((json['susjedi'] as List?) ?? const [])
+        .map((e) => SlicanKorisnik.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    preporuke: ((json['preporuke'] as List?) ?? const [])
+        .map((e) => PreporucenoPutovanje.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
+}
+
+class PopunjenostStavka {
+  final String putovanje;
+  final String destinacija;
+  final DateTime datumPolaska;
+  final int brojMjesta;
+  final int rezervisanoMjesta;
+  final double popunjenost;
+  final int otkazanihRezervacija;
+  final double prihod;
+
+  PopunjenostStavka.fromJson(Map<String, dynamic> json)
+    : putovanje = json['putovanje'] ?? '-',
+      destinacija = json['destinacija'] ?? '-',
+      datumPolaska = parseDate(json['datumPolaska']) ?? DateTime.now(),
+      brojMjesta = toInt(json['brojMjesta']),
+      rezervisanoMjesta = toInt(json['rezervisanoMjesta']),
+      popunjenost = toDouble(json['popunjenost']),
+      otkazanihRezervacija = toInt(json['otkazanihRezervacija']),
+      prihod = toDouble(json['prihod']);
+}
+
+class PopunjenostIzvjestaj {
+  final DateTime datumOd;
+  final DateTime datumDo;
+  final int ukupnoMjesta;
+  final int rezervisanoMjesta;
+  final double popunjenost;
+  final int otkazanihRezervacija;
+  final double prihod;
+  final List<PopunjenostStavka> stavke;
+
+  PopunjenostIzvjestaj.fromJson(Map<String, dynamic> json)
+    : datumOd = parseDate(json['datumOd']) ?? DateTime.now(),
+      datumDo = parseDate(json['datumDo']) ?? DateTime.now(),
+      ukupnoMjesta = toInt(json['ukupnoMjesta']),
+      rezervisanoMjesta = toInt(json['rezervisanoMjesta']),
+      popunjenost = toDouble(json['popunjenost']),
+      otkazanihRezervacija = toInt(json['otkazanihRezervacija']),
+      prihod = toDouble(json['prihod']),
+      stavke = ((json['stavke'] as List?) ?? const [])
+          .map((e) => PopunjenostStavka.fromJson(e as Map<String, dynamic>))
+          .toList();
 }
