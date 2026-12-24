@@ -1,10 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-
-// Code scaffolded by EF Core assumes nullable reference types (NRTs) are not used or disabled.
-// If you have enabled NRTs for your project, then un-comment the following line:
-// #nullable disable
-
 namespace TuristickaAgencija.Services.Database
 {
     public partial class Rezervacija
@@ -23,6 +16,15 @@ namespace TuristickaAgencija.Services.Database
         public string Status { get; set; }
         public string Napomena { get; set; }
 
+        public double CijenaPoOsobi { get; set; }
+        public int? VodicId { get; set; }
+        public string RazlogOtkazivanja { get; set; }
+        public DateTime DatumIzmjene { get; set; }
+        public byte[] Verzija { get; set; }
+
+        public virtual Vodic Vodic { get; set; }
+        public virtual ICollection<PovratNovca> Povrati { get; set; } = new HashSet<PovratNovca>();
+        public virtual ICollection<RezervacijaHistorija> Historija { get; set; } = new HashSet<RezervacijaHistorija>();
         public virtual Korisnici Korisnik { get; set; }
         public virtual Putovanja Putovanje { get; set; }
         public virtual ICollection<Uplate> Uplate { get; set; }

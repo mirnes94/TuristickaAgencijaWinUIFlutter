@@ -1,4 +1,5 @@
 using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
 using TuristickaAgencija.Model;
 using TuristickaAgencija.Model.Messages;
@@ -6,34 +7,17 @@ using TuristickaAgencija.Model.Request;
 using TuristickaAgencija.Services.Base;
 using TuristickaAgencija.Services.Database;
 using TuristickaAgencija.Services.Exceptions;
-using TuristickaAgencija.Services.Messaging;
 
 namespace TuristickaAgencija.Services.Rezervacija
 {
     public class RezervacijaService
-        : BaseCRUDService<Model.Rezervacija, Database.Rezervacija, RezervacijaSearchRequest, RezervacijaInsertUpdateRequest, RezervacijaInsertUpdateRequest>,
-          IRezervacijaService
+        : BaseReadService<Model.Rezervacija, Database.Rezervacija, RezervacijaSearchRequest>, IRezervacijaService
     {
-        private static readonly string[] DozvoljeniStatusi =
-        {
-            StatusRezervacije.UObradi, StatusRezervacije.Potvrdjeno, StatusRezervacije.Otkazano
-        };
+        private readonly IRezervacijaTok _tok;
 
-        private readonly IMessageProducer _messageProducer;
-        private string _stariStatus;
-
-        public RezervacijaService(TuristickaAgencijaContext context, IMapper mapper, IMessageProducer messageProducer)
-            : base(context, mapper)
+        public RezervacijaService(TuristickaAgencijaContext context, IMapper mapper, IRezervacijaTok tok) : base(context, mapper)
         {
-            _messageProducer = messageProducer;
-        }
-
-        protected override IQueryable<Database.Rezervacija> AddInclude(IQueryable<Database.Rezervacija> query)
-        {
-            return query
-                .Include(x => x.Korisnik)
-                .Include(x => x.Putovanje)
-                .Include(x => x.Uplate);
+            _tok = tok;
         }
 
         protected override IQueryable<Database.Rezervacija> AddFilter(IQueryable<Database.Rezervacija> query, RezervacijaSearchRequest search)
@@ -53,9 +37,10 @@ namespace TuristickaAgencija.Services.Rezervacija
             if (!string.IsNullOrWhiteSpace(search.Ime))
             {
                 query = query.Where(x => x.Ime.Contains(search.Ime)
-                                         || x.Korisnik.Ime.Contains(search.Ime)
-                                         || x.Korisnik.Prezime.Contains(search.Ime));
+                                         || x.Putovanje.NazivPutovanja.Contains(search.Ime)
+                                         || (x.Korisnik.Ime + " " + x.Korisnik.Prezime).Contains(search.Ime));
             }
+
             return query;
         }
 
@@ -64,77 +49,129 @@ namespace TuristickaAgencija.Services.Rezervacija
             return query.OrderByDescending(x => x.DatumRezervacije);
         }
 
-        protected override async Task BeforeInsertAsync(RezervacijaInsertUpdateRequest request)
+        protected override Task DopuniAsync(List<Model.Rezervacija> stavke, RezervacijaSearchRequest search)
         {
-            var putovanje = await Context.Putovanja.FindAsync(request.PutovanjeId);
-            if (putovanje == null)
+            var sada = DateTime.Now;
+            foreach (var r in stavke)
             {
-                throw new UserException("Odabrano putovanje ne postoji.");
+                r.DozvoljeneAkcije = StanjeRezervacije.Za(r.Status).Akcije(r, sada).ToList();
             }
-            if (putovanje.DatumPolaska.Date <= DateTime.Today)
-            {
-                throw new UserException("Nije moguće rezervisati putovanje koje je već počelo.");
-            }
+            return Task.CompletedTask;
+        }
 
+        public async Task<Model.Rezervacija> KreirajAsync(RezervacijaInsertUpdateRequest request, int prijavljeniId)
+        {
+            await using var transakcija = await Context.Database.BeginTransactionAsync();
+            await ZakljucajPutovanjeAsync(request.PutovanjeId);
+
+            var putovanje = await Context.Putovanja.FirstOrDefaultAsync(x => x.Id == request.PutovanjeId)
+                ?? throw new UserException("Odabrano putovanje ne postoji.");
+            var korisnik = await Context.Korisnici.FirstOrDefaultAsync(x => x.Id == request.KorisnikId)
+                ?? throw new UserException("Odabrani korisnik ne postoji.");
+
+            if (putovanje.DatumPolaska <= DateTime.Now.AddHours(PravilaRezervacije.RokZaUplatuSati))
+            {
+                throw new UserException($"Rezervacija je moguća najkasnije {PravilaRezervacije.RokZaUplatuSati} sati prije polaska.");
+            }
+            if (await Context.Rezervacija.AnyAsync(x => x.KorisnikId == korisnik.Id
+                                                     && x.PutovanjeId == putovanje.Id
+                                                     && x.Status != StatusRezervacije.Otkazano))
+            {
+                throw new UserException("Za ovo putovanje već postoji aktivna rezervacija.");
+            }
+            await ProvjeriVodicaAsync(request.VodicId, putovanje.Id);
             await ProvjeriSlobodnaMjestaAsync(putovanje, request.BrojOsoba, null);
-        }
 
-        protected override Task OnInsertingAsync(Database.Rezervacija entity, RezervacijaInsertUpdateRequest request)
-        {
-            entity.DatumRezervacije = request.DatumRezervacije == default ? DateTime.Now : request.DatumRezervacije;
-            entity.Status = string.IsNullOrWhiteSpace(request.Status) ? StatusRezervacije.UObradi : request.Status;
-            ValidirajStatus(entity.Status);
-            return Task.CompletedTask;
-        }
-
-        protected override async Task AfterInsertAsync(Database.Rezervacija entity, RezervacijaInsertUpdateRequest request)
-        {
-            await PosaljiObavijestAsync(entity, $"Vaša rezervacija \"{entity.Ime}\" je zaprimljena i ima status: {entity.Status}.");
-        }
-
-        protected override async Task BeforeUpdateAsync(Database.Rezervacija entity, RezervacijaInsertUpdateRequest request)
-        {
-            _stariStatus = entity.Status;
-
-            var putovanje = await Context.Putovanja.FindAsync(request.PutovanjeId);
-            if (putovanje == null)
+            var entity = new Database.Rezervacija
             {
-                throw new UserException("Odabrano putovanje ne postoji.");
+                Ime = request.Ime,
+                Korisnik = korisnik,
+                Putovanje = putovanje,
+                VodicId = request.VodicId,
+                BrojOsoba = request.BrojOsoba,
+                CijenaPoOsobi = Math.Round((double)putovanje.CijenaPutovanja, 2, MidpointRounding.AwayFromZero),
+                Napomena = request.Napomena,
+                DatumRezervacije = DateTime.Now,
+                Status = StatusRezervacije.UObradi
+            };
+            Context.Rezervacija.Add(entity);
+            _tok.EvidentirajNovu(entity, prijavljeniId);
+            _tok.Obavijesti(korisnik, TipNotifikacije.Rezervacija, "Rezervacija je zaprimljena",
+                $"Vaša rezervacija \"{entity.Ime}\" je zaprimljena i ima status: {entity.Status}. " +
+                $"Cijeli iznos ({entity.UkupnaCijena():0.00} KM) uplatite najkasnije " +
+                $"{PravilaRezervacije.RokZaUplatuSati} sati prije polaska.");
+
+            await Context.SaveChangesAsync();
+            await transakcija.CommitAsync();
+            _tok.PosaljiEmailove();
+
+            return await GetByIdAsync(entity.Id);
+        }
+
+        public async Task<Model.Rezervacija> IzmijeniAsync(int id, RezervacijaInsertUpdateRequest request)
+        {
+            await using var transakcija = await Context.Database.BeginTransactionAsync();
+            await ZakljucajPutovanjeAsync(request.PutovanjeId);
+
+            var entity = await Context.Rezervacija
+                .Include(x => x.Putovanje)
+                .Include(x => x.Uplate)
+                .AsSplitQuery()
+                .FirstOrDefaultAsync(x => x.Id == id)
+                ?? throw new NotFoundException("Rezervacija ne postoji.");
+
+            StanjeRezervacije.Za(entity.Status).ProvjeriIzmjenu();
+            if (request.PutovanjeId != entity.PutovanjeId || request.KorisnikId != entity.KorisnikId)
+            {
+                throw new UserException("Putovanje i klijenta nije moguće promijeniti. Otkažite rezervaciju i kreirajte novu.");
+            }
+            if (request.BrojOsoba != entity.BrojOsoba)
+            {
+                if (entity.Uplate.Count > 0)
+                {
+                    throw new UserException("Broj osoba nije moguće promijeniti nakon uplate.");
+                }
+                await ProvjeriSlobodnaMjestaAsync(entity.Putovanje, request.BrojOsoba, entity.Id);
+            }
+            if (request.VodicId != entity.VodicId)
+            {
+                await ProvjeriVodicaAsync(request.VodicId, request.PutovanjeId);
             }
 
-            if (request.Status != StatusRezervacije.Otkazano)
-            {
-                await ProvjeriSlobodnaMjestaAsync(putovanje, request.BrojOsoba, entity.Id);
-            }
+            entity.Ime = request.Ime;
+            entity.BrojOsoba = request.BrojOsoba;
+            entity.VodicId = request.VodicId;
+            entity.Napomena = request.Napomena;
+            entity.DatumIzmjene = DateTime.Now;
+            await Context.SaveChangesAsync();
+            await transakcija.CommitAsync();
+
+            return await GetByIdAsync(id);
         }
 
-        protected override Task OnUpdatingAsync(Database.Rezervacija entity, RezervacijaInsertUpdateRequest request)
+        public Task<List<Model.RezervacijaHistorija>> HistorijaAsync(int id)
         {
-            if (string.IsNullOrWhiteSpace(entity.Status))
-            {
-                entity.Status = _stariStatus;
-            }
-            if (request.DatumRezervacije == default)
-            {
-                // datum rezervacije se ne mijenja ako ga klijent nije poslao
-                entity.DatumRezervacije = Context.Entry(entity).Property(x => x.DatumRezervacije).OriginalValue;
-            }
-            ValidirajStatus(entity.Status);
-            return Task.CompletedTask;
+            return Context.RezervacijaHistorija.AsNoTracking()
+                .Where(x => x.RezervacijaId == id)
+                .OrderBy(x => x.Id)
+                .ProjectTo<Model.RezervacijaHistorija>(Mapper.ConfigurationProvider)
+                .ToListAsync();
         }
 
-        protected override async Task AfterUpdateAsync(Database.Rezervacija entity, RezervacijaInsertUpdateRequest request)
+        private Task ZakljucajPutovanjeAsync(int putovanjeId)
         {
-            if (_stariStatus != entity.Status)
-            {
-                await PosaljiObavijestAsync(entity, $"Status vaše rezervacije \"{entity.Ime}\" je promijenjen u: {entity.Status}.");
-            }
+            var resurs = $"putovanje-{putovanjeId}";
+            return Context.Database.ExecuteSqlAsync(
+                $"EXEC sp_getapplock @Resource = {resurs}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 15000");
         }
 
-        protected override async Task BeforeDeleteAsync(Database.Rezervacija entity)
+        private async Task ProvjeriVodicaAsync(int? vodicId, int putovanjeId)
         {
-            var uplate = await Context.Uplate.Where(x => x.RezervacijaId == entity.Id).ToListAsync();
-            Context.Uplate.RemoveRange(uplate);
+            if (vodicId.HasValue
+                && !await Context.VodiciPutovanja.AnyAsync(x => x.PutovanjeId == putovanjeId && x.VodicId == vodicId))
+            {
+                throw new UserException("Odabrani vodič nije dodijeljen ovom putovanju.");
+            }
         }
 
         private async Task ProvjeriSlobodnaMjestaAsync(Database.Putovanja putovanje, int brojOsoba, int? rezervacijaId)
@@ -150,37 +187,6 @@ namespace TuristickaAgencija.Services.Rezervacija
             {
                 throw new UserException($"Nema dovoljno slobodnih mjesta. Slobodno je još {Math.Max(slobodno, 0)} mjesta.");
             }
-        }
-
-        private static void ValidirajStatus(string status)
-        {
-            if (!DozvoljeniStatusi.Contains(status))
-            {
-                throw new UserException($"Status mora biti jedan od: {string.Join(", ", DozvoljeniStatusi)}.");
-            }
-        }
-
-        private async Task PosaljiObavijestAsync(Database.Rezervacija entity, string sadrzaj)
-        {
-            if (!entity.KorisnikId.HasValue)
-            {
-                return;
-            }
-
-            var korisnik = await Context.Korisnici.AsNoTracking().FirstOrDefaultAsync(x => x.Id == entity.KorisnikId);
-            if (korisnik == null || string.IsNullOrWhiteSpace(korisnik.Email))
-            {
-                return;
-            }
-
-            _messageProducer.Posalji(new NotifikacijaPoruka
-            {
-                Tip = TipNotifikacije.Rezervacija,
-                PrimalacEmail = korisnik.Email,
-                PrimalacIme = korisnik.Ime,
-                Naslov = "Rezervacija - Turistička agencija",
-                Sadrzaj = sadrzaj
-            });
         }
     }
 }
