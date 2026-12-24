@@ -1,14 +1,11 @@
 import 'dart:convert';
 
-/// Greska sa API-ja sa porukom koja se moze direktno prikazati korisniku.
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
 
   ApiException(this.message, {this.statusCode});
 
-  /// Cita poruke iz odgovora oblika { "errors": { "Polje": ["poruka"] } }
-  /// (ErrorFilter na API-ju i automatska validacija modela vracaju isti oblik).
   static String? parseMessage(String body) {
     if (body.isEmpty) return null;
     try {
@@ -29,9 +26,7 @@ class ApiException implements Exception {
         final title = data['title'];
         if (title is String && title.isNotEmpty) return title;
       }
-    } catch (_) {
-      // odgovor nije JSON
-    }
+    } catch (_) {}
     return null;
   }
 

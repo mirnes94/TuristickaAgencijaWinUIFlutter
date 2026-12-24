@@ -5,43 +5,54 @@ import '../utils/api_exception.dart';
 import 'api_client.dart';
 
 class AuthProvider with ChangeNotifier {
-  static String username = '';
-  static String password = '';
+  static const _uloga = 'Admin';
+  static const _porukaUloga = 'Pristup desktop aplikaciji imaju samo administratori.';
+
   static Korisnik? trenutniKorisnik;
+
+  static int get korisnikId => trenutniKorisnik?.id ?? 0;
 
   Korisnik? get korisnik => trenutniKorisnik;
 
-  /// Prijava: API provjerava Basic auth, a desktop aplikacija dozvoljava samo ulogu Admin.
   Future<Korisnik> login(String korisnickoIme, String lozinka) async {
-    username = korisnickoIme;
-    password = lozinka;
-    try {
-      final json = await ApiClient.get('api/Korisnici/Prijava');
-      final korisnik = Korisnik.fromJson(json as Map<String, dynamic>);
-      if (!korisnik.uloge.contains('Admin')) {
-        throw ApiException('Pristup desktop aplikaciji imaju samo administratori.');
-      }
-      trenutniKorisnik = korisnik;
-      notifyListeners();
-      return korisnik;
-    } catch (_) {
-      logout();
-      rethrow;
+    ApiClient.obrisiTokene();
+    final prijava =
+        await ApiClient.post('api/Auth/Prijava', {'korisnickoIme': korisnickoIme, 'lozinka': lozinka})
+            as Map<String, dynamic>;
+    ApiClient.postaviTokene(prijava);
+
+    final korisnik = Korisnik.fromJson(prijava['korisnik'] as Map<String, dynamic>);
+    if (!korisnik.uloge.contains(_uloga)) {
+      await logout();
+      throw ApiException(_porukaUloga);
     }
+    trenutniKorisnik = korisnik;
+    notifyListeners();
+    return korisnik;
   }
 
-  void azurirajKorisnika(Korisnik korisnik, {String? novaLozinka}) {
+  static Future<void> posaljiKodZaReset(String email) =>
+      ApiClient.post('api/Auth/ZaboravljenaLozinka', {'email': email});
+
+  static Future<void> resetujLozinku(String email, String kod, String lozinka, String potvrda) => ApiClient.post(
+    'api/Auth/ResetLozinke',
+    {'email': email, 'kod': kod, 'novaLozinka': lozinka, 'potvrdaLozinke': potvrda},
+  );
+
+  void azurirajKorisnika(Korisnik korisnik) {
     trenutniKorisnik = korisnik;
-    username = korisnik.korisnickoIme;
-    if (novaLozinka != null && novaLozinka.isNotEmpty) {
-      password = novaLozinka;
-    }
     notifyListeners();
   }
 
-  void logout() {
-    username = '';
-    password = '';
+  Future<void> logout() async {
+    try {
+      if (ApiClient.prijavljen) await ApiClient.post('api/Auth/Odjava');
+    } catch (_) {}
+    ocisti();
+  }
+
+  void ocisti() {
+    ApiClient.obrisiTokene();
     trenutniKorisnik = null;
     notifyListeners();
   }

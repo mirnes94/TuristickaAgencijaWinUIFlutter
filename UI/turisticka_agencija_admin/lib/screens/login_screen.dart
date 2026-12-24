@@ -4,9 +4,12 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../utils/validators.dart';
 import 'dashboard_screen.dart';
+import 'reset_lozinke_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final String? poruka;
+
+  const LoginScreen({super.key, this.poruka});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -18,7 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _password = TextEditingController();
   bool _ucitavanje = false;
   bool _sakrijLozinku = true;
-  String? _greska;
+  late String? _greska = widget.poruka;
 
   @override
   void dispose() {
@@ -39,7 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const DashboardScreen()));
     } catch (e) {
-      setState(() => _greska = e.toString());
+      if (mounted) setState(() => _greska = e.toString());
     } finally {
       if (mounted) setState(() => _ucitavanje = false);
     }
@@ -78,7 +81,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 24),
                       TextFormField(
                         controller: _username,
-                        decoration: const InputDecoration(labelText: 'Korisničko ime', prefixIcon: Icon(Icons.person_outline)),
+                        decoration: const InputDecoration(
+                          labelText: 'Korisničko ime',
+                          prefixIcon: Icon(Icons.person_outline),
+                        ),
                         validator: (v) => Validators.required(v, 'Unesite korisničko ime.'),
                         textInputAction: TextInputAction.next,
                       ),
@@ -111,6 +117,12 @@ class _LoginScreenState extends State<LoginScreen> {
                               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                               : const Text('Prijava'),
                         ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: () =>
+                            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ResetLozinkeScreen())),
+                        child: const Text('Zaboravili ste lozinku?'),
                       ),
                     ],
                   ),

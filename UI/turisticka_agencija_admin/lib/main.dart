@@ -4,19 +4,31 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import 'providers/api_client.dart';
 import 'providers/auth_provider.dart';
 import 'providers/providers.dart';
 import 'screens/login_screen.dart';
+
+final navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Intl.defaultLocale = 'bs';
   await initializeDateFormatting('bs');
 
+  final auth = AuthProvider();
+  ApiClient.onSesijaIstekla = () {
+    auth.ocisti();
+    navigatorKey.currentState?.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen(poruka: 'Prijava je istekla. Prijavite se ponovo.')),
+      (_) => false,
+    );
+  };
+
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider.value(value: auth),
         ChangeNotifierProvider(create: (_) => DrzavaProvider()),
         ChangeNotifierProvider(create: (_) => GradProvider()),
         ChangeNotifierProvider(create: (_) => FirmaProvider()),
@@ -45,6 +57,7 @@ class TuristickaAgencijaAdminApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'Turistička agencija - Administracija',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(

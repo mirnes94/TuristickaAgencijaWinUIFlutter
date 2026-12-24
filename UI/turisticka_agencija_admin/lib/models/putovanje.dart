@@ -9,7 +9,7 @@ class Putovanje {
   final DateTime datumPolaska;
   final DateTime datumDolaska;
   final int brojMjesta;
-  final String? slika;
+  final bool imaSliku;
   final int gradId;
   final int prevozId;
   final int smjestajId;
@@ -29,7 +29,7 @@ class Putovanje {
     required this.datumPolaska,
     required this.datumDolaska,
     required this.brojMjesta,
-    this.slika,
+    this.imaSliku = false,
     required this.gradId,
     required this.prevozId,
     required this.smjestajId,
@@ -42,24 +42,26 @@ class Putovanje {
     required this.vodiciImena,
   });
 
+  String? get slika => imaSliku ? 'api/Putovanja//Slika' : null;
+
   factory Putovanje.fromJson(Map<String, dynamic> json) => Putovanje(
-        id: toInt(json['id']),
-        nazivPutovanja: json['nazivPutovanja'] ?? '',
-        opisPutovanja: json['opisPutovanja'] ?? '',
-        cijenaPutovanja: toDouble(json['cijenaPutovanja']),
-        datumPolaska: parseDate(json['datumPolaska']) ?? DateTime.now(),
-        datumDolaska: parseDate(json['datumDolaska']) ?? DateTime.now(),
-        brojMjesta: toInt(json['brojMjesta']),
-        slika: json['slika'],
-        gradId: toInt(json['gradId']),
-        prevozId: toInt(json['prevozId']),
-        smjestajId: toInt(json['smjestajId']),
-        gradNaziv: json['gradNaziv'],
-        prevozNaziv: json['prevozNaziv'],
-        smjestajNaziv: json['smjestajNaziv'],
-        prosjecnaOcjena: toDouble(json['prosjecnaOcjena']),
-        brojOcjena: toInt(json['brojOcjena']),
-        vodici: toIntList(json['vodici']),
-        vodiciImena: toStringList(json['vodiciImena']),
-      );
+    id: toInt(json['id']),
+    nazivPutovanja: json['nazivPutovanja'] ?? '',
+    opisPutovanja: json['opisPutovanja'] ?? '',
+    cijenaPutovanja: toDouble(json['cijenaPutovanja']),
+    datumPolaska: parseDate(json['datumPolaska']) ?? DateTime.now(),
+    datumDolaska: parseDate(json['datumDolaska']) ?? DateTime.now(),
+    brojMjesta: toInt(json['brojMjesta']),
+    imaSliku: json['imaSliku'] == true,
+    gradId: toInt(json['gradId']),
+    prevozId: toInt(json['prevozId']),
+    smjestajId: toInt(json['smjestajId']),
+    gradNaziv: json['gradNaziv'],
+    prevozNaziv: json['prevozNaziv'],
+    smjestajNaziv: json['smjestajNaziv'],
+    prosjecnaOcjena: toDouble(json['prosjecnaOcjena']),
+    brojOcjena: toInt(json['brojOcjena']),
+    vodici: toIntList(json['vodici']),
+    vodiciImena: toStringList(json['vodiciImena']),
+  );
 }

@@ -65,6 +65,11 @@ class RezervacijaProvider extends BaseProvider<Rezervacija> {
   RezervacijaProvider() : super('api/Rezervacija');
   @override
   Rezervacija fromJson(Map<String, dynamic> json) => Rezervacija.fromJson(json);
+
+  Future<List<RezervacijaHistorija>> historija(int id) async {
+    final data = await ApiClient.get('$endpoint/$id/Historija') as List;
+    return data.map((e) => RezervacijaHistorija.fromJson(e as Map<String, dynamic>)).toList();
+  }
 }
 
 class UplataProvider extends BaseProvider<Uplata> {
@@ -95,6 +100,11 @@ class IzvjestajProvider {
   Future<UplateIzvjestaj> uplate(int godina, int mjesec) async {
     final data = await ApiClient.get('api/Izvjestaj/Uplate', {'godina': godina, 'mjesec': mjesec});
     return UplateIzvjestaj.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<PopunjenostIzvjestaj> popunjenost(DateTime od, DateTime doDatuma) async {
+    final data = await ApiClient.get('api/Izvjestaj/Popunjenost', {'datumOd': od, 'datumDo': doDatuma});
+    return PopunjenostIzvjestaj.fromJson(data as Map<String, dynamic>);
   }
 
   Future<DashboardStatistika> dashboard() async {

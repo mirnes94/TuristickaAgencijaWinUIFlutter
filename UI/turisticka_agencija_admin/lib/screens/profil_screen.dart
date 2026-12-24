@@ -8,7 +8,6 @@ import '../utils/dialogs.dart';
 import '../utils/validators.dart';
 import '../widgets/common.dart';
 
-/// Izmjena vlastitog profila. Za promjenu lozinke potrebno je potvrditi staru lozinku.
 class ProfilScreen extends StatefulWidget {
   const ProfilScreen({super.key});
 
@@ -40,6 +39,10 @@ class _ProfilScreenState extends State<ProfilScreen> {
         'email': _email.text.trim(),
         'telefon': _telefon.text.trim(),
         'korisnickoIme': _korisnickoIme.text.trim(),
+        'jmbg': _korisnik.jmbg,
+        'datumRodjenja': _korisnik.datumRodjenja?.toIso8601String().substring(0, 10),
+        'mjestoRodjenja': _korisnik.mjestoRodjenja,
+        'adresa': _korisnik.adresa,
         'status': true,
         'uloge': _korisnik.ulogeIds,
         'staraLozinka': _promijeniLozinku ? _staraLozinka.text : null,
@@ -47,7 +50,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
         'passwordConfirmation': _promijeniLozinku ? _potvrda.text : null,
       });
       if (!mounted) return;
-      context.read<AuthProvider>().azurirajKorisnika(azuriran, novaLozinka: _promijeniLozinku ? _novaLozinka.text : null);
+      context.read<AuthProvider>().azurirajKorisnika(azuriran);
       prikaziUspjeh(context, 'Vaš profil je uspješno ažuriran.');
       setState(() {
         _promijeniLozinku = false;
@@ -72,80 +75,89 @@ class _ProfilScreenState extends State<ProfilScreen> {
           child: Form(
             key: _formKey,
             autovalidateMode: AutovalidateMode.onUserInteraction,
-            child: ListView(padding: const EdgeInsets.all(24), children: [
-              Row(children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _ime,
-                    decoration: poljeDekoracija('Ime *', ikona: Icons.person_outline),
-                    validator: Validators.duzina(min: 2, max: 50),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: TextFormField(
-                    controller: _prezime,
-                    decoration: poljeDekoracija('Prezime *'),
-                    validator: Validators.duzina(min: 2, max: 50),
-                  ),
-                ),
-              ]),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _email,
-                decoration: poljeDekoracija('Email *', ikona: Icons.email_outlined),
-                validator: Validators.email,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _telefon,
-                decoration: poljeDekoracija('Telefon *', ikona: Icons.phone_outlined),
-                validator: Validators.telefon,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _korisnickoIme,
-                decoration: poljeDekoracija('Korisničko ime *', ikona: Icons.account_circle_outlined),
-                validator: Validators.duzina(min: 4, max: 50),
-              ),
-              const SizedBox(height: 8),
-              CheckboxListTile(
-                title: const Text('Promijeni lozinku'),
-                value: _promijeniLozinku,
-                onChanged: (v) => setState(() => _promijeniLozinku = v ?? false),
-              ),
-              if (_promijeniLozinku) ...[
-                TextFormField(
-                  controller: _staraLozinka,
-                  obscureText: true,
-                  decoration: poljeDekoracija('Trenutna lozinka *', ikona: Icons.lock_clock_outlined),
-                  validator: (v) => Validators.required(v, 'Unesite trenutnu lozinku.'),
+            child: ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _ime,
+                        decoration: poljeDekoracija('Ime *', ikona: Icons.person_outline),
+                        validator: Validators.duzina(min: 2, max: 50),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _prezime,
+                        decoration: poljeDekoracija('Prezime *'),
+                        validator: Validators.duzina(min: 2, max: 50),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
-                  controller: _novaLozinka,
-                  obscureText: true,
-                  decoration: poljeDekoracija('Nova lozinka *', ikona: Icons.lock_outline, helper: 'Najmanje 4 znaka.'),
-                  validator: (v) => Validators.lozinka(v),
+                  controller: _email,
+                  decoration: poljeDekoracija('Email *', ikona: Icons.email_outlined),
+                  validator: Validators.email,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
-                  controller: _potvrda,
-                  obscureText: true,
-                  decoration: poljeDekoracija('Potvrda nove lozinke *', ikona: Icons.lock_outline),
-                  validator: (v) => v != _novaLozinka.text ? 'Lozinka i potvrda se ne podudaraju.' : null,
+                  controller: _telefon,
+                  decoration: poljeDekoracija('Telefon *', ikona: Icons.phone_outlined),
+                  validator: Validators.telefon,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _korisnickoIme,
+                  decoration: poljeDekoracija('Korisničko ime *', ikona: Icons.account_circle_outlined),
+                  validator: Validators.duzina(min: 4, max: 50),
+                ),
+                const SizedBox(height: 8),
+                CheckboxListTile(
+                  title: const Text('Promijeni lozinku'),
+                  value: _promijeniLozinku,
+                  onChanged: (v) => setState(() => _promijeniLozinku = v ?? false),
+                ),
+                if (_promijeniLozinku) ...[
+                  TextFormField(
+                    controller: _staraLozinka,
+                    obscureText: true,
+                    decoration: poljeDekoracija('Trenutna lozinka *', ikona: Icons.lock_clock_outlined),
+                    validator: (v) => Validators.required(v, 'Unesite trenutnu lozinku.'),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _novaLozinka,
+                    obscureText: true,
+                    decoration: poljeDekoracija(
+                      'Nova lozinka *',
+                      ikona: Icons.lock_outline,
+                      helper: 'Najmanje 4 znaka.',
+                    ),
+                    validator: (v) => Validators.lozinka(v),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _potvrda,
+                    obscureText: true,
+                    decoration: poljeDekoracija('Potvrda nove lozinke *', ikona: Icons.lock_outline),
+                    validator: (v) => v != _novaLozinka.text ? 'Lozinka i potvrda se ne podudaraju.' : null,
+                  ),
+                ],
+                const SizedBox(height: 24),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton.icon(
+                    onPressed: _spasavanje ? null : _sacuvaj,
+                    icon: const Icon(Icons.save_outlined),
+                    label: const Text('Sačuvaj promjene'),
+                  ),
                 ),
               ],
-              const SizedBox(height: 24),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.icon(
-                  onPressed: _spasavanje ? null : _sacuvaj,
-                  icon: const Icon(Icons.save_outlined),
-                  label: const Text('Sačuvaj promjene'),
-                ),
-              ),
-            ]),
+            ),
           ),
         ),
       ),

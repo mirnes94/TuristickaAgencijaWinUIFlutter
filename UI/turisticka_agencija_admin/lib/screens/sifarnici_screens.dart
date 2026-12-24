@@ -3,15 +3,13 @@ import 'package:provider/provider.dart';
 
 import '../layouts/master_screen.dart';
 import '../models/sifarnici.dart';
+import '../models/stranica.dart';
 import '../providers/providers.dart';
 import '../utils/formatters.dart';
 import '../utils/validators.dart';
+import '../widgets/api_slika.dart';
 import '../widgets/common.dart';
 import '../widgets/mixins.dart';
-
-// =====================================================================
-// DRŽAVE
-// =====================================================================
 
 class DrzaveScreen extends StatefulWidget {
   const DrzaveScreen({super.key});
@@ -24,42 +22,53 @@ class _DrzaveScreenState extends State<DrzaveScreen> with ListaMixin<DrzaveScree
   final _naziv = TextEditingController();
 
   @override
-  Future<List<Drzava>> dohvati() => context.read<DrzavaProvider>().get(filter: {'naziv': _naziv.text});
+  Future<Stranica<Drzava>> dohvati(int stranica) =>
+      context.read<DrzavaProvider>().get(filter: {'naziv': _naziv.text}, stranica: stranica);
 
   @override
   Widget build(BuildContext context) {
     return MasterScreen(
       title: 'Države',
-      child: Column(children: [
-        PretragaTraka(
-          filteri: [PretragaPolje(controller: _naziv, label: 'Naziv države', onSubmit: ucitaj)],
-          onPretrazi: ucitaj,
-          onDodaj: () => otvoriFormu(const DrzavaForma()),
-          dodajTekst: 'Nova država',
-        ),
-        Expanded(
-          child: TabelaPodataka(
-            ucitavanje: ucitavanje,
-            greska: greska,
-            kolone: const [DataColumn(label: Text('Naziv')), DataColumn(label: Text('Akcije'))],
-            redovi: [
-              for (final d in lista)
-                DataRow(cells: [
-                  DataCell(Text(d.naziv)),
-                  DataCell(RedAkcije(
-                    onUredi: () => otvoriFormu(DrzavaForma(drzava: d)),
-                    onObrisi: () => obrisi(
-                      naslov: 'Brisanje države',
-                      opis: 'Da li ste sigurni da želite obrisati državu "${d.naziv}"?',
-                      akcija: () => context.read<DrzavaProvider>().delete(d.id),
-                      porukaUspjeha: 'Država "${d.naziv}" je obrisana.',
-                    ),
-                  )),
-                ]),
-            ],
+      child: Column(
+        children: [
+          PretragaTraka(
+            filteri: [PretragaPolje(controller: _naziv, label: 'Naziv države', onSubmit: ucitaj)],
+            onPretrazi: ucitaj,
+            onDodaj: () => otvoriFormu(const DrzavaForma()),
+            dodajTekst: 'Nova država',
           ),
-        ),
-      ]),
+          Expanded(
+            child: TabelaPodataka(
+              ucitavanje: ucitavanje,
+              greska: greska,
+              podnozje: stranicenje(),
+              kolone: const [
+                DataColumn(label: Text('Naziv')),
+                DataColumn(label: Text('Akcije')),
+              ],
+              redovi: [
+                for (final d in lista)
+                  DataRow(
+                    cells: [
+                      DataCell(Text(d.naziv)),
+                      DataCell(
+                        RedAkcije(
+                          onUredi: () => otvoriFormu(DrzavaForma(drzava: d)),
+                          onObrisi: () => obrisi(
+                            naslov: 'Brisanje države',
+                            opis: 'Da li ste sigurni da želite obrisati državu "${d.naziv}"?',
+                            akcija: () => context.read<DrzavaProvider>().delete(d.id),
+                            porukaUspjeha: 'Država "${d.naziv}" je obrisana.',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -99,10 +108,6 @@ class _DrzavaFormaState extends State<DrzavaForma> with FormaMixin<DrzavaForma> 
   }
 }
 
-// =====================================================================
-// GRADOVI
-// =====================================================================
-
 class GradoviScreen extends StatefulWidget {
   const GradoviScreen({super.key});
 
@@ -118,65 +123,76 @@ class _GradoviScreenState extends State<GradoviScreen> with ListaMixin<GradoviSc
   @override
   void initState() {
     super.initState();
-    context.read<DrzavaProvider>().get().then((v) {
-      if (mounted) setState(() => _drzave = v);
-    }).catchError((_) {});
+    context
+        .read<DrzavaProvider>()
+        .getAll()
+        .then((v) {
+          if (mounted) setState(() => _drzave = v);
+        })
+        .catchError((_) {});
   }
 
   @override
-  Future<List<Grad>> dohvati() =>
-      context.read<GradProvider>().get(filter: {'nazivGrada': _naziv.text, 'drzavaId': _drzavaId});
+  Future<Stranica<Grad>> dohvati(int stranica) =>
+      context.read<GradProvider>().get(filter: {'nazivGrada': _naziv.text, 'drzavaId': _drzavaId}, stranica: stranica);
 
   @override
   Widget build(BuildContext context) {
     return MasterScreen(
       title: 'Gradovi',
-      child: Column(children: [
-        PretragaTraka(
-          filteri: [
-            PretragaPolje(controller: _naziv, label: 'Naziv grada', onSubmit: ucitaj),
-            FilterDropdown<int>(
-              label: 'Država',
-              value: _drzavaId,
-              items: [for (final d in _drzave) DropdownMenuItem(value: d.id, child: Text(d.naziv))],
-              onChanged: (v) {
-                setState(() => _drzavaId = v);
-                ucitaj();
-              },
-            ),
-          ],
-          onPretrazi: ucitaj,
-          onDodaj: () => otvoriFormu(const GradForma()),
-          dodajTekst: 'Novi grad',
-        ),
-        Expanded(
-          child: TabelaPodataka(
-            ucitavanje: ucitavanje,
-            greska: greska,
-            kolone: const [
-              DataColumn(label: Text('Grad')),
-              DataColumn(label: Text('Država')),
-              DataColumn(label: Text('Akcije')),
+      child: Column(
+        children: [
+          PretragaTraka(
+            filteri: [
+              PretragaPolje(controller: _naziv, label: 'Naziv grada', onSubmit: ucitaj),
+              FilterDropdown<int>(
+                label: 'Država',
+                value: _drzavaId,
+                items: [for (final d in _drzave) DropdownMenuItem(value: d.id, child: Text(d.naziv))],
+                onChanged: (v) {
+                  setState(() => _drzavaId = v);
+                  ucitaj();
+                },
+              ),
             ],
-            redovi: [
-              for (final g in lista)
-                DataRow(cells: [
-                  DataCell(Text(g.nazivGrada)),
-                  DataCell(Text(g.drzavaNaziv ?? '-')),
-                  DataCell(RedAkcije(
-                    onUredi: () => otvoriFormu(GradForma(grad: g)),
-                    onObrisi: () => obrisi(
-                      naslov: 'Brisanje grada',
-                      opis: 'Da li ste sigurni da želite obrisati grad "${g.nazivGrada}"?',
-                      akcija: () => context.read<GradProvider>().delete(g.id),
-                      porukaUspjeha: 'Grad "${g.nazivGrada}" je obrisan.',
-                    ),
-                  )),
-                ]),
-            ],
+            onPretrazi: ucitaj,
+            onDodaj: () => otvoriFormu(const GradForma()),
+            dodajTekst: 'Novi grad',
           ),
-        ),
-      ]),
+          Expanded(
+            child: TabelaPodataka(
+              ucitavanje: ucitavanje,
+              greska: greska,
+              podnozje: stranicenje(),
+              kolone: const [
+                DataColumn(label: Text('Grad')),
+                DataColumn(label: Text('Država')),
+                DataColumn(label: Text('Akcije')),
+              ],
+              redovi: [
+                for (final g in lista)
+                  DataRow(
+                    cells: [
+                      DataCell(Text(g.nazivGrada)),
+                      DataCell(Text(g.drzavaNaziv ?? '-')),
+                      DataCell(
+                        RedAkcije(
+                          onUredi: () => otvoriFormu(GradForma(grad: g)),
+                          onObrisi: () => obrisi(
+                            naslov: 'Brisanje grada',
+                            opis: 'Da li ste sigurni da želite obrisati grad "${g.nazivGrada}"?',
+                            akcija: () => context.read<GradProvider>().delete(g.id),
+                            porukaUspjeha: 'Grad "${g.nazivGrada}" je obrisan.',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -198,9 +214,13 @@ class _GradFormaState extends State<GradForma> with FormaMixin<GradForma> {
   @override
   void initState() {
     super.initState();
-    context.read<DrzavaProvider>().get().then((v) {
-      if (mounted) setState(() => _drzave = v);
-    }).catchError((_) {});
+    context
+        .read<DrzavaProvider>()
+        .getAll()
+        .then((v) {
+          if (mounted) setState(() => _drzave = v);
+        })
+        .catchError((_) {});
   }
 
   @override
@@ -219,6 +239,7 @@ class _GradFormaState extends State<GradForma> with FormaMixin<GradForma> {
         DropdownButtonFormField<int>(
           key: ValueKey('drzave-${_drzave.length}'),
           initialValue: _drzave.any((d) => d.id == _drzavaId) ? _drzavaId : null,
+          isExpanded: true,
           decoration: poljeDekoracija('Država *', ikona: Icons.flag_outlined),
           items: [for (final d in _drzave) DropdownMenuItem(value: d.id, child: Text(d.naziv))],
           onChanged: (v) => setState(() => _drzavaId = v),
@@ -234,10 +255,6 @@ class _GradFormaState extends State<GradForma> with FormaMixin<GradForma> {
   }
 }
 
-// =====================================================================
-// FIRME (prevoznici)
-// =====================================================================
-
 class FirmeScreen extends StatefulWidget {
   const FirmeScreen({super.key});
 
@@ -249,51 +266,59 @@ class _FirmeScreenState extends State<FirmeScreen> with ListaMixin<FirmeScreen, 
   final _naziv = TextEditingController();
 
   @override
-  Future<List<Firma>> dohvati() => context.read<FirmaProvider>().get(filter: {'naziv': _naziv.text});
+  Future<Stranica<Firma>> dohvati(int stranica) =>
+      context.read<FirmaProvider>().get(filter: {'naziv': _naziv.text}, stranica: stranica);
 
   @override
   Widget build(BuildContext context) {
     return MasterScreen(
       title: 'Firme',
-      child: Column(children: [
-        PretragaTraka(
-          filteri: [PretragaPolje(controller: _naziv, label: 'Naziv firme', onSubmit: ucitaj)],
-          onPretrazi: ucitaj,
-          onDodaj: () => otvoriFormu(const FirmaForma()),
-          dodajTekst: 'Nova firma',
-        ),
-        Expanded(
-          child: TabelaPodataka(
-            ucitavanje: ucitavanje,
-            greska: greska,
-            kolone: const [
-              DataColumn(label: Text('Naziv')),
-              DataColumn(label: Text('Grad')),
-              DataColumn(label: Text('Adresa')),
-              DataColumn(label: Text('Žiro račun')),
-              DataColumn(label: Text('Akcije')),
-            ],
-            redovi: [
-              for (final f in lista)
-                DataRow(cells: [
-                  DataCell(Text(f.naziv)),
-                  DataCell(Text(f.gradNaziv ?? '-')),
-                  DataCell(Text(f.adresa)),
-                  DataCell(Text(f.brojZiroracuna)),
-                  DataCell(RedAkcije(
-                    onUredi: () => otvoriFormu(FirmaForma(firma: f)),
-                    onObrisi: () => obrisi(
-                      naslov: 'Brisanje firme',
-                      opis: 'Da li ste sigurni da želite obrisati firmu "${f.naziv}"?',
-                      akcija: () => context.read<FirmaProvider>().delete(f.id),
-                      porukaUspjeha: 'Firma "${f.naziv}" je obrisana.',
-                    ),
-                  )),
-                ]),
-            ],
+      child: Column(
+        children: [
+          PretragaTraka(
+            filteri: [PretragaPolje(controller: _naziv, label: 'Naziv firme', onSubmit: ucitaj)],
+            onPretrazi: ucitaj,
+            onDodaj: () => otvoriFormu(const FirmaForma()),
+            dodajTekst: 'Nova firma',
           ),
-        ),
-      ]),
+          Expanded(
+            child: TabelaPodataka(
+              ucitavanje: ucitavanje,
+              greska: greska,
+              podnozje: stranicenje(),
+              kolone: const [
+                DataColumn(label: Text('Naziv')),
+                DataColumn(label: Text('Grad')),
+                DataColumn(label: Text('Adresa')),
+                DataColumn(label: Text('Žiro račun')),
+                DataColumn(label: Text('Akcije')),
+              ],
+              redovi: [
+                for (final f in lista)
+                  DataRow(
+                    cells: [
+                      DataCell(Text(f.naziv)),
+                      DataCell(Text(f.gradNaziv ?? '-')),
+                      DataCell(Text(f.adresa)),
+                      DataCell(Text(f.brojZiroracuna)),
+                      DataCell(
+                        RedAkcije(
+                          onUredi: () => otvoriFormu(FirmaForma(firma: f)),
+                          onObrisi: () => obrisi(
+                            naslov: 'Brisanje firme',
+                            opis: 'Da li ste sigurni da želite obrisati firmu "${f.naziv}"?',
+                            akcija: () => context.read<FirmaProvider>().delete(f.id),
+                            porukaUspjeha: 'Firma "${f.naziv}" je obrisana.',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -317,9 +342,13 @@ class _FirmaFormaState extends State<FirmaForma> with FormaMixin<FirmaForma> {
   @override
   void initState() {
     super.initState();
-    context.read<GradProvider>().get().then((v) {
-      if (mounted) setState(() => _gradovi = v);
-    }).catchError((_) {});
+    context
+        .read<GradProvider>()
+        .getAll()
+        .then((v) {
+          if (mounted) setState(() => _gradovi = v);
+        })
+        .catchError((_) {});
   }
 
   @override
@@ -338,6 +367,7 @@ class _FirmaFormaState extends State<FirmaForma> with FormaMixin<FirmaForma> {
         DropdownButtonFormField<int>(
           key: ValueKey('gradovi-${_gradovi.length}'),
           initialValue: _gradovi.any((g) => g.id == _gradId) ? _gradId : null,
+          isExpanded: true,
           decoration: poljeDekoracija('Grad *', ikona: Icons.location_city_outlined),
           items: [
             for (final g in _gradovi)
@@ -353,8 +383,11 @@ class _FirmaFormaState extends State<FirmaForma> with FormaMixin<FirmaForma> {
         ),
         TextFormField(
           controller: _racun,
-          decoration: poljeDekoracija('Broj žiro računa *',
-              ikona: Icons.account_balance_outlined, hint: 'npr. 1610000012345678'),
+          decoration: poljeDekoracija(
+            'Broj žiro računa *',
+            ikona: Icons.account_balance_outlined,
+            hint: 'npr. 1610000012345678',
+          ),
           validator: Validators.ziroRacun,
         ),
       ],
@@ -372,10 +405,6 @@ class _FirmaFormaState extends State<FirmaForma> with FormaMixin<FirmaForma> {
   }
 }
 
-// =====================================================================
-// PREVOZ
-// =====================================================================
-
 class PrevozScreen extends StatefulWidget {
   const PrevozScreen({super.key});
 
@@ -387,51 +416,59 @@ class _PrevozScreenState extends State<PrevozScreen> with ListaMixin<PrevozScree
   final _tip = TextEditingController();
 
   @override
-  Future<List<Prevoz>> dohvati() => context.read<PrevozProvider>().get(filter: {'tipPrevoza': _tip.text});
+  Future<Stranica<Prevoz>> dohvati(int stranica) =>
+      context.read<PrevozProvider>().get(filter: {'tipPrevoza': _tip.text}, stranica: stranica);
 
   @override
   Widget build(BuildContext context) {
     return MasterScreen(
       title: 'Prevoz',
-      child: Column(children: [
-        PretragaTraka(
-          filteri: [PretragaPolje(controller: _tip, label: 'Tip prevoza', onSubmit: ucitaj)],
-          onPretrazi: ucitaj,
-          onDodaj: () => otvoriFormu(const PrevozForma()),
-          dodajTekst: 'Novi prevoz',
-        ),
-        Expanded(
-          child: TabelaPodataka(
-            ucitavanje: ucitavanje,
-            greska: greska,
-            kolone: const [
-              DataColumn(label: Text('Tip prevoza')),
-              DataColumn(label: Text('Firma')),
-              DataColumn(label: Text('Broj mjesta'), numeric: true),
-              DataColumn(label: Text('Cijena po mjestu'), numeric: true),
-              DataColumn(label: Text('Akcije')),
-            ],
-            redovi: [
-              for (final p in lista)
-                DataRow(cells: [
-                  DataCell(Text(p.tipPrevoza)),
-                  DataCell(Text(p.firmaNaziv ?? '-')),
-                  DataCell(Text('${p.brojMjesta}')),
-                  DataCell(Text(formatKM(p.cijenaPoMjestu))),
-                  DataCell(RedAkcije(
-                    onUredi: () => otvoriFormu(PrevozForma(prevoz: p)),
-                    onObrisi: () => obrisi(
-                      naslov: 'Brisanje prevoza',
-                      opis: 'Da li ste sigurni da želite obrisati prevoz "${p.prikaz}"?',
-                      akcija: () => context.read<PrevozProvider>().delete(p.id),
-                      porukaUspjeha: 'Prevoz je obrisan.',
-                    ),
-                  )),
-                ]),
-            ],
+      child: Column(
+        children: [
+          PretragaTraka(
+            filteri: [PretragaPolje(controller: _tip, label: 'Tip prevoza', onSubmit: ucitaj)],
+            onPretrazi: ucitaj,
+            onDodaj: () => otvoriFormu(const PrevozForma()),
+            dodajTekst: 'Novi prevoz',
           ),
-        ),
-      ]),
+          Expanded(
+            child: TabelaPodataka(
+              ucitavanje: ucitavanje,
+              greska: greska,
+              podnozje: stranicenje(),
+              kolone: const [
+                DataColumn(label: Text('Tip prevoza')),
+                DataColumn(label: Text('Firma')),
+                DataColumn(label: Text('Broj mjesta'), numeric: true),
+                DataColumn(label: Text('Cijena po mjestu'), numeric: true),
+                DataColumn(label: Text('Akcije')),
+              ],
+              redovi: [
+                for (final p in lista)
+                  DataRow(
+                    cells: [
+                      DataCell(Text(p.tipPrevoza)),
+                      DataCell(Text(p.firmaNaziv ?? '-')),
+                      DataCell(Text('${p.brojMjesta}')),
+                      DataCell(Text(formatKM(p.cijenaPoMjestu))),
+                      DataCell(
+                        RedAkcije(
+                          onUredi: () => otvoriFormu(PrevozForma(prevoz: p)),
+                          onObrisi: () => obrisi(
+                            naslov: 'Brisanje prevoza',
+                            opis: 'Da li ste sigurni da želite obrisati prevoz "${p.prikaz}"?',
+                            akcija: () => context.read<PrevozProvider>().delete(p.id),
+                            porukaUspjeha: 'Prevoz je obrisan.',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -455,9 +492,13 @@ class _PrevozFormaState extends State<PrevozForma> with FormaMixin<PrevozForma> 
   @override
   void initState() {
     super.initState();
-    context.read<FirmaProvider>().get().then((v) {
-      if (mounted) setState(() => _firme = v);
-    }).catchError((_) {});
+    context
+        .read<FirmaProvider>()
+        .getAll()
+        .then((v) {
+          if (mounted) setState(() => _firme = v);
+        })
+        .catchError((_) {});
   }
 
   @override
@@ -470,12 +511,17 @@ class _PrevozFormaState extends State<PrevozForma> with FormaMixin<PrevozForma> 
       polja: [
         TextFormField(
           controller: _tip,
-          decoration: poljeDekoracija('Tip prevoza *', ikona: Icons.directions_bus_outlined, hint: 'npr. Autobus, Avion'),
+          decoration: poljeDekoracija(
+            'Tip prevoza *',
+            ikona: Icons.directions_bus_outlined,
+            hint: 'npr. Autobus, Avion',
+          ),
           validator: Validators.duzina(min: 2, max: 50),
         ),
         DropdownButtonFormField<int>(
           key: ValueKey('firme-${_firme.length}'),
           initialValue: _firme.any((f) => f.id == _firmaId) ? _firmaId : null,
+          isExpanded: true,
           decoration: poljeDekoracija('Firma (prevoznik) *', ikona: Icons.business_outlined),
           items: [for (final f in _firme) DropdownMenuItem(value: f.id, child: Text(f.naziv))],
           onChanged: (v) => setState(() => _firmaId = v),
@@ -506,10 +552,6 @@ class _PrevozFormaState extends State<PrevozForma> with FormaMixin<PrevozForma> 
   }
 }
 
-// =====================================================================
-// SMJEŠTAJ
-// =====================================================================
-
 class SmjestajScreen extends StatefulWidget {
   const SmjestajScreen({super.key});
 
@@ -521,52 +563,59 @@ class _SmjestajScreenState extends State<SmjestajScreen> with ListaMixin<Smjesta
   final _naziv = TextEditingController();
 
   @override
-  Future<List<Smjestaj>> dohvati() =>
-      context.read<SmjestajProvider>().get(filter: {'nazivSmjestaja': _naziv.text});
+  Future<Stranica<Smjestaj>> dohvati(int stranica) =>
+      context.read<SmjestajProvider>().get(filter: {'nazivSmjestaja': _naziv.text}, stranica: stranica);
 
   @override
   Widget build(BuildContext context) {
     return MasterScreen(
       title: 'Smještaj',
-      child: Column(children: [
-        PretragaTraka(
-          filteri: [PretragaPolje(controller: _naziv, label: 'Naziv smještaja', onSubmit: ucitaj)],
-          onPretrazi: ucitaj,
-          onDodaj: () => otvoriFormu(const SmjestajForma()),
-          dodajTekst: 'Novi smještaj',
-        ),
-        Expanded(
-          child: TabelaPodataka(
-            ucitavanje: ucitavanje,
-            greska: greska,
-            kolone: const [
-              DataColumn(label: Text('Slika')),
-              DataColumn(label: Text('Naziv')),
-              DataColumn(label: Text('Tip sobe')),
-              DataColumn(label: Text('Cijena noćenja'), numeric: true),
-              DataColumn(label: Text('Akcije')),
-            ],
-            redovi: [
-              for (final s in lista)
-                DataRow(cells: [
-                  DataCell(slikaIliIkona(s.slika, size: 40, ikona: Icons.hotel_outlined)),
-                  DataCell(Text(s.nazivSmjestaja)),
-                  DataCell(Text(s.tipSobe)),
-                  DataCell(Text(formatKM(s.cijenaNocenja))),
-                  DataCell(RedAkcije(
-                    onUredi: () => otvoriFormu(SmjestajForma(smjestaj: s)),
-                    onObrisi: () => obrisi(
-                      naslov: 'Brisanje smještaja',
-                      opis: 'Da li ste sigurni da želite obrisati smještaj "${s.nazivSmjestaja}"?',
-                      akcija: () => context.read<SmjestajProvider>().delete(s.id),
-                      porukaUspjeha: 'Smještaj "${s.nazivSmjestaja}" je obrisan.',
-                    ),
-                  )),
-                ]),
-            ],
+      child: Column(
+        children: [
+          PretragaTraka(
+            filteri: [PretragaPolje(controller: _naziv, label: 'Naziv smještaja', onSubmit: ucitaj)],
+            onPretrazi: ucitaj,
+            onDodaj: () => otvoriFormu(const SmjestajForma()),
+            dodajTekst: 'Novi smještaj',
           ),
-        ),
-      ]),
+          Expanded(
+            child: TabelaPodataka(
+              ucitavanje: ucitavanje,
+              greska: greska,
+              podnozje: stranicenje(),
+              kolone: const [
+                DataColumn(label: Text('Slika')),
+                DataColumn(label: Text('Naziv')),
+                DataColumn(label: Text('Tip sobe')),
+                DataColumn(label: Text('Cijena noćenja'), numeric: true),
+                DataColumn(label: Text('Akcije')),
+              ],
+              redovi: [
+                for (final s in lista)
+                  DataRow(
+                    cells: [
+                      DataCell(ApiSlika.mala(s.slika, size: 40)),
+                      DataCell(Text(s.nazivSmjestaja)),
+                      DataCell(Text(s.tipSobe)),
+                      DataCell(Text(formatKM(s.cijenaNocenja))),
+                      DataCell(
+                        RedAkcije(
+                          onUredi: () => otvoriFormu(SmjestajForma(smjestaj: s)),
+                          onObrisi: () => obrisi(
+                            naslov: 'Brisanje smještaja',
+                            opis: 'Da li ste sigurni da želite obrisati smještaj "${s.nazivSmjestaja}"?',
+                            akcija: () => context.read<SmjestajProvider>().delete(s.id),
+                            porukaUspjeha: 'Smještaj "${s.nazivSmjestaja}" je obrisan.',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -585,7 +634,6 @@ class _SmjestajFormaState extends State<SmjestajForma> with FormaMixin<SmjestajF
   late final _opis = TextEditingController(text: widget.smjestaj?.opisSmjestaja);
   late final _cijena = TextEditingController(text: widget.smjestaj?.cijenaNocenja.toStringAsFixed(2));
   late final _tipSobe = TextEditingController(text: widget.smjestaj?.tipSobe);
-  late String? _slika = widget.smjestaj?.slika;
   String? _novaSlika;
 
   @override
@@ -598,7 +646,7 @@ class _SmjestajFormaState extends State<SmjestajForma> with FormaMixin<SmjestajF
       polja: [
         TextFormField(
           controller: _naziv,
-          decoration: poljeDekoracija('Naziv smještaja *', ikona: Icons.hotel_outlined),
+          decoration: poljeDekoracija('Naziv smještaja *'),
           validator: Validators.duzina(min: 2, max: 100),
         ),
         TextFormField(
@@ -617,14 +665,7 @@ class _SmjestajFormaState extends State<SmjestajForma> with FormaMixin<SmjestajF
           decoration: poljeDekoracija('Opis', ikona: Icons.notes_outlined),
           validator: Validators.duzina(min: 0, max: 1000, obavezno: false),
         ),
-        SlikaPolje(
-          label: 'Slika',
-          initialValue: _slika,
-          onChanged: (v) => setState(() {
-            _slika = v;
-            _novaSlika = v;
-          }),
-        ),
+        SlikaPolje(label: 'Slika', postojeca: widget.smjestaj?.slika, onChanged: (v) => _novaSlika = v),
       ],
       onSacuvaj: () => sacuvaj(() async {
         final provider = context.read<SmjestajProvider>();
@@ -633,7 +674,6 @@ class _SmjestajFormaState extends State<SmjestajForma> with FormaMixin<SmjestajF
           'tipSobe': _tipSobe.text.trim(),
           'cijenaNocenja': Validators.parseDouble(_cijena.text),
           'opisSmjestaja': _opis.text.trim(),
-          // slika se salje samo ako je promijenjena (API zadrzava postojecu)
           'slika': _novaSlika,
         };
         novi ? await provider.insert(request) : await provider.update(widget.smjestaj!.id, request);
@@ -641,10 +681,6 @@ class _SmjestajFormaState extends State<SmjestajForma> with FormaMixin<SmjestajF
     );
   }
 }
-
-// =====================================================================
-// ULOGE
-// =====================================================================
 
 class UlogeScreen extends StatefulWidget {
   const UlogeScreen({super.key});
@@ -657,47 +693,55 @@ class _UlogeScreenState extends State<UlogeScreen> with ListaMixin<UlogeScreen, 
   final _naziv = TextEditingController();
 
   @override
-  Future<List<Uloga>> dohvati() => context.read<UlogaProvider>().get(filter: {'naziv': _naziv.text});
+  Future<Stranica<Uloga>> dohvati(int stranica) =>
+      context.read<UlogaProvider>().get(filter: {'naziv': _naziv.text}, stranica: stranica);
 
   @override
   Widget build(BuildContext context) {
     return MasterScreen(
       title: 'Uloge',
-      child: Column(children: [
-        PretragaTraka(
-          filteri: [PretragaPolje(controller: _naziv, label: 'Naziv uloge', onSubmit: ucitaj)],
-          onPretrazi: ucitaj,
-          onDodaj: () => otvoriFormu(const UlogaForma()),
-          dodajTekst: 'Nova uloga',
-        ),
-        Expanded(
-          child: TabelaPodataka(
-            ucitavanje: ucitavanje,
-            greska: greska,
-            kolone: const [
-              DataColumn(label: Text('Naziv')),
-              DataColumn(label: Text('Opis')),
-              DataColumn(label: Text('Akcije')),
-            ],
-            redovi: [
-              for (final u in lista)
-                DataRow(cells: [
-                  DataCell(Text(u.naziv)),
-                  DataCell(Text(u.opis ?? '')),
-                  DataCell(RedAkcije(
-                    onUredi: () => otvoriFormu(UlogaForma(uloga: u)),
-                    onObrisi: () => obrisi(
-                      naslov: 'Brisanje uloge',
-                      opis: 'Da li ste sigurni da želite obrisati ulogu "${u.naziv}"?',
-                      akcija: () => context.read<UlogaProvider>().delete(u.id),
-                      porukaUspjeha: 'Uloga "${u.naziv}" je obrisana.',
-                    ),
-                  )),
-                ]),
-            ],
+      child: Column(
+        children: [
+          PretragaTraka(
+            filteri: [PretragaPolje(controller: _naziv, label: 'Naziv uloge', onSubmit: ucitaj)],
+            onPretrazi: ucitaj,
+            onDodaj: () => otvoriFormu(const UlogaForma()),
+            dodajTekst: 'Nova uloga',
           ),
-        ),
-      ]),
+          Expanded(
+            child: TabelaPodataka(
+              ucitavanje: ucitavanje,
+              greska: greska,
+              podnozje: stranicenje(),
+              kolone: const [
+                DataColumn(label: Text('Naziv')),
+                DataColumn(label: Text('Opis')),
+                DataColumn(label: Text('Akcije')),
+              ],
+              redovi: [
+                for (final u in lista)
+                  DataRow(
+                    cells: [
+                      DataCell(Text(u.naziv)),
+                      DataCell(Text(u.opis ?? '')),
+                      DataCell(
+                        RedAkcije(
+                          onUredi: () => otvoriFormu(UlogaForma(uloga: u)),
+                          onObrisi: () => obrisi(
+                            naslov: 'Brisanje uloge',
+                            opis: 'Da li ste sigurni da želite obrisati ulogu "${u.naziv}"?',
+                            akcija: () => context.read<UlogaProvider>().delete(u.id),
+                            porukaUspjeha: 'Uloga "${u.naziv}" je obrisana.',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
