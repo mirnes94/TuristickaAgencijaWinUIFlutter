@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 
 namespace TuristickaAgencija.Model.Messages
 {
@@ -13,12 +12,13 @@ namespace TuristickaAgencija.Model.Messages
         public string Naslov { get; set; }
         public string Sadrzaj { get; set; }
         public string Link { get; set; }
-        public DateTime Kreirano { get; set; } = DateTime.Now;
+        public string LinkTekst { get; set; }
     }
 
     public static class TipNotifikacije
     {
         public const string Registracija = "Registracija";
+        public const string ResetLozinke = "ResetLozinke";
         public const string Obavijest = "Obavijest";
         public const string Rezervacija = "Rezervacija";
         public const string Uplata = "Uplata";

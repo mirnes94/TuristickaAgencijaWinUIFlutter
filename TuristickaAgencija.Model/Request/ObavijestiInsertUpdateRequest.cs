@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 using System.ComponentModel.DataAnnotations;
 
 namespace TuristickaAgencija.Model.Request
@@ -17,6 +16,9 @@ namespace TuristickaAgencija.Model.Request
         public int? KorisnikId { get; set; }
 
         public DateTime Datum { get; set; }
+
+        [SlikaFormat]
+        public byte[] Slika { get; set; }
 
         public bool PosaljiEmail { get; set; } = true;
     }

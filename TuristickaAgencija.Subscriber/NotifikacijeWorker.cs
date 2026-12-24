@@ -9,6 +9,12 @@ namespace TuristickaAgencija.Subscriber
 {
     public class NotifikacijeWorker : BackgroundService
     {
+        public const string RedZaPonavljanje = NotifikacijaPoruka.RedPoruka + ".ponovi";
+        public const string RedNeuspjelih = NotifikacijaPoruka.RedPoruka + ".neuspjele";
+        private const string ZaglavljePokusaj = "x-pokusaj";
+        private const int NajvisePokusaja = 5;
+        private static readonly TimeSpan PauzaIzmedjuPokusaja = TimeSpan.FromSeconds(30);
+
         private readonly RabbitMqOptions _options;
         private readonly IEmailSender _emailSender;
         private readonly ILogger<NotifikacijeWorker> _logger;
@@ -29,24 +35,7 @@ namespace TuristickaAgencija.Subscriber
             var consumer = new AsyncEventingBasicConsumer(_channel);
             consumer.Received += async (_, ea) =>
             {
-                try
-                {
-                    var json = Encoding.UTF8.GetString(ea.Body.ToArray());
-                    var poruka = JsonSerializer.Deserialize<NotifikacijaPoruka>(json);
-                    _logger.LogInformation("Primljena poruka {Tip} za {Email}.", poruka?.Tip, poruka?.PrimalacEmail);
-
-                    if (poruka != null)
-                    {
-                        await _emailSender.PosaljiAsync(poruka, stoppingToken);
-                    }
-
-                    _channel.BasicAck(ea.DeliveryTag, multiple: false);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Obrada poruke nije uspjela.");
-                    _channel.BasicNack(ea.DeliveryTag, multiple: false, requeue: false);
-                }
+                await ObradiAsync(ea, stoppingToken);
             };
 
             _channel.BasicConsume(queue: NotifikacijaPoruka.RedPoruka, autoAck: false, consumer: consumer);
@@ -60,6 +49,47 @@ namespace TuristickaAgencija.Subscriber
             {
             }
         }
+
+        private async Task ObradiAsync(BasicDeliverEventArgs ea, CancellationToken stoppingToken)
+        {
+            var body = ea.Body.ToArray();
+            var pokusaj = BrojPokusaja(ea.BasicProperties) + 1;
+            try
+            {
+                var poruka = JsonSerializer.Deserialize<NotifikacijaPoruka>(Encoding.UTF8.GetString(body));
+                _logger.LogInformation("Primljena poruka {Tip} za {Email}.", poruka?.Tip, poruka?.PrimalacEmail);
+                if (poruka != null)
+                {
+                    await _emailSender.PosaljiAsync(poruka, stoppingToken);
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                var ponovi = ex is not JsonException and not FormatException && pokusaj < NajvisePokusaja;
+                _logger.LogError(ex, "Slanje poruke nije uspjelo (pokušaj {Pokusaj}/{Max}), poruka ide u red {Red}.",
+                    pokusaj, NajvisePokusaja, ponovi ? RedZaPonavljanje : RedNeuspjelih);
+                Proslijedi(ponovi ? RedZaPonavljanje : RedNeuspjelih, body, ea.BasicProperties.Type, pokusaj);
+            }
+
+            _channel.BasicAck(ea.DeliveryTag, multiple: false);
+        }
+
+        private void Proslijedi(string red, byte[] body, string tip, int pokusaj)
+        {
+            var properties = _channel.CreateBasicProperties();
+            properties.Persistent = true;
+            properties.ContentType = "application/json";
+            properties.Type = tip ?? string.Empty;
+            properties.Headers = new Dictionary<string, object> { { ZaglavljePokusaj, pokusaj } };
+            _channel.BasicPublish(exchange: string.Empty, routingKey: red, basicProperties: properties, body: body);
+        }
+
+        private static int BrojPokusaja(IBasicProperties properties) =>
+            properties.Headers != null && properties.Headers.TryGetValue(ZaglavljePokusaj, out var broj) ? Convert.ToInt32(broj) : 0;
 
         private async Task PoveziSeAsync(CancellationToken stoppingToken)
         {
@@ -86,6 +116,19 @@ namespace TuristickaAgencija.Subscriber
                         exclusive: false,
                         autoDelete: false,
                         arguments: null);
+
+                    _channel.QueueDeclare(
+                        queue: RedZaPonavljanje,
+                        durable: true,
+                        exclusive: false,
+                        autoDelete: false,
+                        arguments: new Dictionary<string, object>
+                        {
+                            { "x-dead-letter-exchange", string.Empty },
+                            { "x-dead-letter-routing-key", NotifikacijaPoruka.RedPoruka },
+                            { "x-message-ttl", (int)PauzaIzmedjuPokusaja.TotalMilliseconds }
+                        });
+                    _channel.QueueDeclare(queue: RedNeuspjelih, durable: true, exclusive: false, autoDelete: false, arguments: null);
                     _channel.BasicQos(prefetchSize: 0, prefetchCount: 1, global: false);
                     _logger.LogInformation("Povezan na RabbitMQ ({Host}:{Port}).", _options.Host, _options.Port);
                     return;

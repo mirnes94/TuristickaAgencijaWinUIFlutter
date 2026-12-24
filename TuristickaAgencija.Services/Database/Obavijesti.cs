@@ -1,7 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-
-
 namespace TuristickaAgencija.Services.Database
 {
     public partial class Obavijesti
@@ -11,6 +7,9 @@ namespace TuristickaAgencija.Services.Database
         public string Sadrzaj { get; set; }
         public int? KorisnikId { get; set; }
         public DateTime Datum { get; set; }
+
+        public byte[] Slika { get; set; }
+        public bool Sistemska { get; set; }
 
         public virtual Korisnici Korisnik { get; set; }
     }
