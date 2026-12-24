@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/interakcije.dart';
+import '../models/stranica.dart';
 import '../providers/providers.dart';
 import '../utils/dialogs.dart';
 import '../widgets/common.dart';
+import '../widgets/stranicenje.dart';
 import 'putovanje_detalji_screen.dart';
 
-/// Lista zelja (oznacena putovanja) prijavljenog klijenta.
 class FavoritiScreen extends StatefulWidget {
   const FavoritiScreen({super.key});
 
@@ -15,43 +16,29 @@ class FavoritiScreen extends StatefulWidget {
   State<FavoritiScreen> createState() => _FavoritiScreenState();
 }
 
-class _FavoritiScreenState extends State<FavoritiScreen> {
-  List<ListaZelja> _lista = [];
-  bool _ucitavanje = true;
-  String? _greska;
-
+class _FavoritiScreenState extends State<FavoritiScreen> with StranicenjeMixin<FavoritiScreen, ListaZelja> {
   @override
   void initState() {
     super.initState();
-    _ucitaj();
+    ucitaj();
   }
 
-  Future<void> _ucitaj() async {
-    setState(() {
-      _ucitavanje = true;
-      _greska = null;
-    });
-    try {
-      final lista = await context.read<ListaZeljaProvider>().get();
-      if (mounted) setState(() => _lista = lista);
-    } catch (e) {
-      if (mounted) setState(() => _greska = e.toString());
-    } finally {
-      if (mounted) setState(() => _ucitavanje = false);
-    }
-  }
+  @override
+  Future<Stranica<ListaZelja>> dohvati(int stranica) => context.read<ListaZeljaProvider>().get(stranica: stranica);
 
   Future<void> _ukloni(ListaZelja z) async {
-    final ok = await potvrdi(context,
-        naslov: 'Lista želja',
-        poruka: 'Ukloniti "${z.putovanjeNaziv ?? ''}" sa liste želja?',
-        potvrdaTekst: 'Ukloni');
+    final ok = await potvrdi(
+      context,
+      naslov: 'Lista želja',
+      poruka: 'Ukloniti "${z.putovanjeNaziv ?? ''}" sa liste želja?',
+      potvrdaTekst: 'Ukloni',
+    );
     if (!ok || !mounted) return;
     try {
       await context.read<ListaZeljaProvider>().delete(z.id);
       if (!mounted) return;
       prikaziUspjeh(context, 'Putovanje je uklonjeno sa liste želja.');
-      await _ucitaj();
+      await ucitaj();
     } catch (e) {
       if (mounted) await prikaziGresku(context, e);
     }
@@ -60,18 +47,19 @@ class _FavoritiScreenState extends State<FavoritiScreen> {
   @override
   Widget build(BuildContext context) {
     return StanjeListe(
-      ucitavanje: _ucitavanje,
-      greska: _greska,
-      prazno: _lista.isEmpty,
+      ucitavanje: ucitavanje,
+      greska: greska,
+      prazno: stavke.isEmpty,
       porukaPrazno: 'Lista želja je prazna.\nDodajte putovanje klikom na ♡ na detaljima putovanja.',
-      onPonovo: _ucitaj,
+      onPonovo: ucitaj,
       child: RefreshIndicator(
-        onRefresh: _ucitaj,
+        onRefresh: ucitaj,
         child: ListView.builder(
           padding: const EdgeInsets.all(12),
-          itemCount: _lista.length,
+          itemCount: stavke.length + (imaJos ? 1 : 0),
           itemBuilder: (_, i) {
-            final z = _lista[i];
+            if (i == stavke.length) return dugmeJos();
+            final z = stavke[i];
             return Card(
               child: ListTile(
                 leading: const Icon(Icons.favorite, color: Colors.red),
@@ -83,10 +71,10 @@ class _FavoritiScreenState extends State<FavoritiScreen> {
                   onPressed: () => _ukloni(z),
                 ),
                 onTap: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => PutovanjeDetaljiScreen(putovanjeId: z.putovanjeId)),
-                  );
-                  _ucitaj();
+                  await Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute(builder: (_) => PutovanjeDetaljiScreen(putovanjeId: z.putovanjeId)));
+                  ucitaj();
                 },
               ),
             );

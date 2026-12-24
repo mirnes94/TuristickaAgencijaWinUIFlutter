@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/rezervacija.dart';
 import '../utils/dialogs.dart';
+import '../utils/formatters.dart';
 
-/// Red sa ikonom, nazivom i vrijednoscu (dvije kolone, poravnato).
 class InfoRed extends StatelessWidget {
   final IconData ikona;
   final String naziv;
@@ -15,15 +15,29 @@ class InfoRed extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(ikona, size: 20, color: Theme.of(context).colorScheme.primary),
-        const SizedBox(width: 12),
-        SizedBox(width: 110, child: Text(naziv, style: const TextStyle(color: Colors.black54))),
-        Expanded(child: Text(vrijednost, style: const TextStyle(fontWeight: FontWeight.w600))),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(ikona, size: 20, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 110,
+            child: Text(naziv, style: const TextStyle(color: Colors.black54)),
+          ),
+          Expanded(
+            child: Text(vrijednost, style: const TextStyle(fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ),
     );
   }
 }
+
+String opisUplate(Uplata u) => [
+  formatDatumVrijeme(u.datum),
+  if (u.nacinPlacanja != null) u.nacinPlacanja!,
+  if (u.iznosUValuti != null) '${u.iznosUValuti!.toStringAsFixed(2)} ${u.valuta}',
+].join(' · ');
 
 class StatusChip extends StatelessWidget {
   final String status;
@@ -35,6 +49,7 @@ class StatusChip extends StatelessWidget {
     final boja = switch (status) {
       StatusRezervacije.potvrdjeno => Colors.green.shade700,
       StatusRezervacije.otkazano => Colors.red.shade700,
+      StatusRezervacije.zavrseno => Colors.blue.shade700,
       _ => Colors.orange.shade800,
     };
     return Container(
@@ -44,12 +59,14 @@ class StatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: boja.withValues(alpha: 0.5)),
       ),
-      child: Text(status, style: TextStyle(color: boja, fontWeight: FontWeight.w600, fontSize: 12)),
+      child: Text(
+        status,
+        style: TextStyle(color: boja, fontWeight: FontWeight.w600, fontSize: 12),
+      ),
     );
   }
 }
 
-/// Prikaz stanja liste: ucitavanje, greska (sa ponovnim pokusajem) ili prazna lista.
 class StanjeListe extends StatelessWidget {
   final bool ucitavanje;
   final String? greska;
@@ -75,23 +92,29 @@ class StanjeListe extends StatelessWidget {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.cloud_off, size: 48, color: Colors.grey),
-            const SizedBox(height: 8),
-            Text(greska!, textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: onPonovo, child: const Text('Pokušaj ponovo')),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.cloud_off, size: 48, color: Colors.grey),
+              const SizedBox(height: 8),
+              Text(greska!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: onPonovo, child: const Text('Pokušaj ponovo')),
+            ],
+          ),
         ),
       );
     }
     if (prazno) {
       return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.inbox_outlined, size: 48, color: Colors.grey),
-          const SizedBox(height: 8),
-          Text(porukaPrazno, textAlign: TextAlign.center),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.inbox_outlined, size: 48, color: Colors.grey),
+            const SizedBox(height: 8),
+            Text(porukaPrazno, textAlign: TextAlign.center),
+          ],
+        ),
       );
     }
     return child;
@@ -99,14 +122,13 @@ class StanjeListe extends StatelessWidget {
 }
 
 InputDecoration poljeDekoracija(String label, {IconData? ikona, String? hint, String? helper}) => InputDecoration(
-      labelText: label,
-      hintText: hint,
-      helperText: helper,
-      prefixIcon: ikona == null ? null : Icon(ikona),
-      border: const OutlineInputBorder(),
-    );
+  labelText: label,
+  hintText: hint,
+  helperText: helper,
+  prefixIcon: ikona == null ? null : Icon(ikona),
+  border: const OutlineInputBorder(),
+);
 
-/// Zajednicka logika forme: validacija, spasavanje, poruka o uspjehu i zatvaranje.
 mixin FormaMixin<W extends StatefulWidget> on State<W> {
   final formKey = GlobalKey<FormState>();
   bool spasavanje = false;
