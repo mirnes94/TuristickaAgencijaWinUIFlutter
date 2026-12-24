@@ -1,7 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-
-
 namespace TuristickaAgencija.Services.Database
 {
     public partial class Uplate
@@ -13,6 +9,9 @@ namespace TuristickaAgencija.Services.Database
         public int KorisnikId { get; set; }
 
         public string StripePaymentIntentId { get; set; }
+
+        public double? IznosUValuti { get; set; }
+        public string Valuta { get; set; }
 
         public virtual Rezervacija Rezervacija { get; set; }
         public virtual Korisnici Korisnik { get; set; }

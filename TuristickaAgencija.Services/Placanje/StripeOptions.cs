@@ -6,6 +6,9 @@ namespace TuristickaAgencija.Services.Placanje
 
         public string SecretKey { get; set; }
         public string PublishableKey { get; set; }
+
         public string Valuta { get; set; } = "usd";
+
+        public double KmZaJedinicuValute { get; set; } = 1.6837;
     }
 }
