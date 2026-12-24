@@ -34,7 +34,6 @@ namespace TuristickaAgencija.Subscriber
 
             if (string.IsNullOrWhiteSpace(_options.Host))
             {
-                // SMTP nije konfigurisan -> samo logujemo sadrzaj (korisno za lokalni razvoj).
                 _logger.LogInformation("[EMAIL - SMTP nije konfigurisan] Za: {Email} | {Naslov} | {Sadrzaj} {Link}",
                     poruka.PrimalacEmail, poruka.Naslov, poruka.Sadrzaj, poruka.Link);
                 return;
@@ -72,7 +71,7 @@ namespace TuristickaAgencija.Subscriber
             var sadrzaj = WebUtility.HtmlEncode(poruka.Sadrzaj ?? string.Empty).Replace("\n", "<br/>");
             var link = string.IsNullOrWhiteSpace(poruka.Link)
                 ? string.Empty
-                : $"<p><a href=\"{WebUtility.HtmlEncode(poruka.Link)}\" style=\"background:#1565c0;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none\">Aktiviraj nalog</a></p>" +
+                : $"<p><a href=\"{WebUtility.HtmlEncode(poruka.Link)}\" style=\"background:#1565c0;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none\">{WebUtility.HtmlEncode(poruka.LinkTekst ?? "Otvori")}</a></p>" +
                   $"<p style=\"font-size:12px;color:#666\">Ili kopirajte link: {WebUtility.HtmlEncode(poruka.Link)}</p>";
 
             return $@"<html><body style=""font-family:Segoe UI,Arial,sans-serif;color:#222"">

@@ -1,6 +1,5 @@
 namespace TuristickaAgencija.Services.Messaging
 {
-    /// <summary>Konfiguracija iz appsettings/.env (sekcija "RabbitMQ"). Nista nije hardkodirano.</summary>
     public class RabbitMqOptions
     {
         public const string Sekcija = "RabbitMQ";

@@ -1,4 +1,3 @@
-# Pomocni servis - RabbitMQ consumer (slanje email notifikacija)
 FROM mcr.microsoft.com/dotnet/runtime:8.0 AS base
 WORKDIR /app
 

@@ -21,28 +21,87 @@ namespace TuristickaAgencija.Services.Obavijesti
             _messageProducer = messageProducer;
         }
 
-        protected override IQueryable<Database.Obavijesti> AddInclude(IQueryable<Database.Obavijesti> query)
-        {
-            return query.Include(x => x.Korisnik);
-        }
-
         protected override IQueryable<Database.Obavijesti> AddFilter(IQueryable<Database.Obavijesti> query, ObavijestiSearchRequest search)
         {
             if (search.KorisnikId.HasValue)
             {
-                // korisnik vidi obavijesti namijenjene njemu i opce obavijesti (bez primaoca)
                 query = query.Where(x => x.KorisnikId == search.KorisnikId || x.KorisnikId == null);
             }
             if (!string.IsNullOrWhiteSpace(search.Naziv))
             {
                 query = query.Where(x => x.Naziv.Contains(search.Naziv));
             }
+            if (search.Sistemska.HasValue)
+            {
+                query = query.Where(x => x.Sistemska == search.Sistemska);
+            }
+
             return query;
         }
 
         protected override IQueryable<Database.Obavijesti> AddOrder(IQueryable<Database.Obavijesti> query)
         {
             return query.OrderByDescending(x => x.Datum);
+        }
+
+        protected override async Task DopuniAsync(List<Model.Obavijesti> stavke, ObavijestiSearchRequest search)
+        {
+            if (search?.KorisnikId == null)
+            {
+                return;
+            }
+            var ids = stavke.Select(x => x.Id).ToList();
+            var procitane = await Context.ObavijestiProcitane.AsNoTracking()
+                .Where(x => x.KorisnikId == search.KorisnikId && ids.Contains(x.ObavijestId))
+                .Select(x => x.ObavijestId)
+                .ToListAsync();
+            stavke.ForEach(x => x.Procitana = procitane.Contains(x.Id));
+        }
+
+        public Task<int> BrojNeprocitanihAsync(int korisnikId) => Neprocitane(korisnikId).CountAsync();
+
+        public async Task OznaciProcitanuAsync(int obavijestId, int korisnikId)
+        {
+            await OznaciAsync(await Neprocitane(korisnikId).Where(x => x.Id == obavijestId).Select(x => x.Id).ToListAsync(), korisnikId);
+        }
+
+        public async Task OznaciSveProcitaneAsync(int korisnikId)
+        {
+            await OznaciAsync(await Neprocitane(korisnikId).Select(x => x.Id).ToListAsync(), korisnikId);
+        }
+
+        private IQueryable<Database.Obavijesti> Neprocitane(int korisnikId)
+        {
+            return Context.Obavijesti.AsNoTracking()
+                .Where(x => (x.KorisnikId == korisnikId || x.KorisnikId == null)
+                            && !Context.ObavijestiProcitane.Any(p => p.ObavijestId == x.Id && p.KorisnikId == korisnikId));
+        }
+
+        private async Task OznaciAsync(List<int> ids, int korisnikId)
+        {
+            if (ids.Count == 0)
+            {
+                return;
+            }
+            Context.ObavijestiProcitane.AddRange(ids.Select(id => new Database.ObavijestiProcitane
+            {
+                ObavijestId = id,
+                KorisnikId = korisnikId,
+                Datum = DateTime.Now
+            }));
+            try
+            {
+                await Context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                Context.ChangeTracker.Clear();
+            }
+        }
+
+        protected override async Task BeforeDeleteAsync(Database.Obavijesti entity)
+        {
+            Context.ObavijestiProcitane.RemoveRange(await Context.ObavijestiProcitane.Where(x => x.ObavijestId == entity.Id).ToListAsync());
         }
 
         protected override Task OnInsertingAsync(Database.Obavijesti entity, ObavijestiInsertUpdateRequest request)
@@ -55,7 +114,6 @@ namespace TuristickaAgencija.Services.Obavijesti
         {
             if (request.Datum == default)
             {
-                // datum se ne mijenja ako ga klijent nije poslao
                 entity.Datum = Context.Entry(entity).Property(x => x.Datum).OriginalValue;
             }
             return Task.CompletedTask;
@@ -68,7 +126,6 @@ namespace TuristickaAgencija.Services.Obavijesti
                 return;
             }
 
-            // Obavijest za jednog korisnika ili za sve aktivne klijente.
             var upit = Context.Korisnici.AsNoTracking().Where(x => x.Status == true);
             upit = entity.KorisnikId.HasValue
                 ? upit.Where(x => x.Id == entity.KorisnikId.Value)

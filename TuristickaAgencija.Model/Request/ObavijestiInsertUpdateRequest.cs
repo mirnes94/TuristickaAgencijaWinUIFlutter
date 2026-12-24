@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 using System.ComponentModel.DataAnnotations;
 
 namespace TuristickaAgencija.Model.Request
@@ -14,12 +13,13 @@ namespace TuristickaAgencija.Model.Request
         [StringLength(2000, ErrorMessage = "Sadrzaj moze imati najvise 2000 znakova.")]
         public string Sadrzaj { get; set; }
 
-        /// <summary>Ako je null, obavijest je za sve korisnike.</summary>
         public int? KorisnikId { get; set; }
 
         public DateTime Datum { get; set; }
 
-        /// <summary>Ako je true, pomocni servis salje email (preko RabbitMQ).</summary>
+        [SlikaFormat]
+        public byte[] Slika { get; set; }
+
         public bool PosaljiEmail { get; set; } = true;
     }
 }
