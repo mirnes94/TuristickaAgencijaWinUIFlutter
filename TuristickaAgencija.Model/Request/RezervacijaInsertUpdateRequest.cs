@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 using System.ComponentModel.DataAnnotations;
 
 namespace TuristickaAgencija.Model.Request
@@ -21,7 +20,7 @@ namespace TuristickaAgencija.Model.Request
         [Range(1, 50, ErrorMessage = "Broj osoba mora biti izmedju 1 i 50.")]
         public int BrojOsoba { get; set; }
 
-        public string Status { get; set; }
+        public int? VodicId { get; set; }
 
         [StringLength(500, ErrorMessage = "Napomena moze imati najvise 500 znakova.")]
         public string Napomena { get; set; }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace TuristickaAgencija.Model
@@ -14,11 +14,20 @@ namespace TuristickaAgencija.Model
         public string Status { get; set; }
         public string Napomena { get; set; }
 
+        public int? VodicId { get; set; }
+        public string VodicImePrezime { get; set; }
+        public string RazlogOtkazivanja { get; set; }
+
         public string KorisnikImePrezime { get; set; }
         public string PutovanjeNaziv { get; set; }
         public DateTime? DatumPolaska { get; set; }
+        public DateTime? DatumDolaska { get; set; }
         public double UkupnaCijena { get; set; }
         public double Uplaceno { get; set; }
+
+        public double Povrat { get; set; }
+        public string StatusPovrata { get; set; }
+        public List<string> DozvoljeneAkcije { get; set; } = new List<string>();
 
         int? IKorisnikovZapis.VlasnikId => KorisnikId;
     }

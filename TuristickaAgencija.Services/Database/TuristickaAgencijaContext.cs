@@ -27,6 +27,12 @@ namespace TuristickaAgencija.Services.Database
         public virtual DbSet<VodiciPutovanja> VodiciPutovanja { get; set; }
         public virtual DbSet<ListaZelja> ListaZelja { get; set; }
 
+        public virtual DbSet<KorisnikSesija> KorisnikSesija { get; set; }
+        public virtual DbSet<ResetLozinke> ResetLozinke { get; set; }
+        public virtual DbSet<ObavijestiProcitane> ObavijestiProcitane { get; set; }
+        public virtual DbSet<RezervacijaHistorija> RezervacijaHistorija { get; set; }
+        public virtual DbSet<PovratNovca> PovratNovca { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<Drzava>(entity =>
@@ -95,6 +101,12 @@ namespace TuristickaAgencija.Services.Database
                 entity.Property(e => e.KorisnickoIme).IsRequired().HasMaxLength(50);
                 entity.Property(e => e.LozinkaHash).IsRequired();
                 entity.Property(e => e.LozinkaSalt).IsRequired();
+                entity.Property(e => e.Jmbg).HasMaxLength(13).HasColumnName("JMBG");
+                entity.Property(e => e.DatumRodjenja).HasColumnType("date");
+                entity.Property(e => e.MjestoRodjenja).HasMaxLength(100);
+                entity.Property(e => e.Adresa).HasMaxLength(200);
+                entity.HasIndex(e => e.Email).IsUnique();
+                entity.HasIndex(e => e.Jmbg).IsUnique().HasFilter("[JMBG] IS NOT NULL");
                 entity.HasIndex(e => e.KorisnickoIme).IsUnique();
             });
 
@@ -171,6 +183,11 @@ namespace TuristickaAgencija.Services.Database
             {
                 entity.Property(e => e.Ime).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.Status).IsRequired().HasMaxLength(30);
+                entity.Property(e => e.RazlogOtkazivanja).HasMaxLength(500);
+                entity.Property(e => e.Verzija).IsRowVersion();
+                entity.HasOne(d => d.Vodic)
+                    .WithMany()
+                    .HasForeignKey(d => d.VodicId);
                 entity.Property(e => e.Napomena).HasMaxLength(500);
 
                 entity.HasOne(d => d.Korisnik)
@@ -184,6 +201,7 @@ namespace TuristickaAgencija.Services.Database
 
             modelBuilder.Entity<Uplate>(entity =>
             {
+                entity.Property(e => e.Valuta).HasMaxLength(3);
                 entity.Property(e => e.StripePaymentIntentId).HasMaxLength(100);
                 entity.HasIndex(e => e.StripePaymentIntentId)
                     .IsUnique()
@@ -215,6 +233,45 @@ namespace TuristickaAgencija.Services.Database
                 entity.HasOne(d => d.Vodic)
                     .WithMany(p => p.VodiciPutovanja)
                     .HasForeignKey(d => d.VodicId);
+            });
+
+            modelBuilder.Entity<KorisnikSesija>(entity =>
+            {
+                entity.Property(e => e.RefreshTokenHash).IsRequired().HasMaxLength(64);
+                entity.HasIndex(e => e.RefreshTokenHash).IsUnique();
+                entity.HasOne(d => d.Korisnik).WithMany().HasForeignKey(d => d.KorisnikId);
+            });
+
+            modelBuilder.Entity<ResetLozinke>(entity =>
+            {
+                entity.Property(e => e.KodHash).IsRequired().HasMaxLength(100);
+                entity.Property(e => e.KodSalt).IsRequired().HasMaxLength(100);
+                entity.HasOne(d => d.Korisnik).WithMany().HasForeignKey(d => d.KorisnikId);
+            });
+
+            modelBuilder.Entity<ObavijestiProcitane>(entity =>
+            {
+                entity.HasIndex(e => new { e.ObavijestId, e.KorisnikId }).IsUnique();
+                entity.HasOne(d => d.Obavijest).WithMany().HasForeignKey(d => d.ObavijestId);
+                entity.HasOne(d => d.Korisnik).WithMany().HasForeignKey(d => d.KorisnikId);
+            });
+
+            modelBuilder.Entity<RezervacijaHistorija>(entity =>
+            {
+                entity.Property(e => e.StariStatus).HasMaxLength(30);
+                entity.Property(e => e.NoviStatus).IsRequired().HasMaxLength(30);
+                entity.Property(e => e.Razlog).HasMaxLength(500);
+                entity.HasOne(d => d.Rezervacija).WithMany(p => p.Historija).HasForeignKey(d => d.RezervacijaId);
+                entity.HasOne(d => d.Korisnik).WithMany().HasForeignKey(d => d.KorisnikId);
+            });
+
+            modelBuilder.Entity<PovratNovca>(entity =>
+            {
+                entity.Property(e => e.Status).IsRequired().HasMaxLength(30);
+                entity.Property(e => e.StripeRefundId).HasMaxLength(100);
+                entity.HasIndex(e => e.UplataId).IsUnique();
+                entity.HasOne(d => d.Rezervacija).WithMany(p => p.Povrati).HasForeignKey(d => d.RezervacijaId);
+                entity.HasOne(d => d.Uplata).WithMany().HasForeignKey(d => d.UplataId);
             });
 
             foreach (var fk in modelBuilder.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))
