@@ -1,4 +1,9 @@
-﻿[*.cs]
+root = true
 
-# IDE0027: Use expression body for accessors
+[*.cs]
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
 csharp_style_expression_bodied_accessors = false
+dotnet_diagnostic.IDE0005.severity = warning

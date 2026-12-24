@@ -1,9 +1,3 @@
-# Pokretanje: docker compose up --build
-#   API (Swagger)      http://localhost:5000/swagger
-#   RabbitMQ UI        http://localhost:15672   (admin / admin)
-#   Mailpit (emailovi) http://localhost:8025
-#   SQL Server         localhost,1401           (sa / vidi .env)
-
 services:
   turistickaagencija-sql:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -51,6 +45,8 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     env_file: .env
+    environment:
+      - TZ=Europe/Sarajevo
     ports:
       - "5000:5000"
     depends_on:
@@ -67,6 +63,8 @@ services:
       dockerfile: TuristickaAgencija.Subscriber/Dockerfile
     restart: unless-stopped
     env_file: .env
+    environment:
+      - TZ=Europe/Sarajevo
     depends_on:
       turistickaagencija-rabbitmq:
         condition: service_healthy
