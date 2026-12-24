@@ -20,16 +20,16 @@ namespace TuristickaAgencija.WebAPI.Controllers
             _korisniciService = korisniciService;
         }
 
-        /// <summary>Administrator pretrazuje sve korisnike; klijent dobija samo svoj zapis.</summary>
         [HttpGet]
-        public async Task<List<Model.Korisnici>> Get([FromQuery] KorisniciSearchRequest search)
+        public async Task<PageResult<Model.Korisnici>> Get([FromQuery] KorisniciSearchRequest search)
         {
             if (User.JeAdmin())
             {
                 return await _korisniciService.GetAsync(search);
             }
 
-            return new List<Model.Korisnici> { await _korisniciService.GetByIdAsync(User.KorisnikId()) };
+            var korisnik = await _korisniciService.GetByIdAsync(User.KorisnikId());
+            return new PageResult<Model.Korisnici> { Items = new List<Model.Korisnici> { korisnik }, TotalCount = 1, Page = 1, PageSize = 1 };
         }
 
         [HttpGet("{id:int}")]
@@ -39,24 +39,13 @@ namespace TuristickaAgencija.WebAPI.Controllers
             return _korisniciService.GetByIdAsync(id);
         }
 
-        /// <summary>Podaci o prijavljenom korisniku (koristi se za login u desktop i mobilnoj aplikaciji).</summary>
-        [HttpGet("Prijava")]
-        public Task<Model.Korisnici> Prijava()
+        [HttpGet("{id:int}/Slika")]
+        public async Task<IActionResult> Slika(int id)
         {
-            return _korisniciService.GetByIdAsync(User.KorisnikId());
+            ProvjeriAdminIliVlasnik(id);
+            return this.SlikaRezultat(await _korisniciService.GetSlikaAsync(id));
         }
 
-        /// <summary>Zadrzano zbog kompatibilnosti sa postojecom mobilnom aplikacijom (provjera se radi kroz Basic auth zaglavlje).</summary>
-        [HttpGet("Authenticiraj/{username},{password}")]
-        public Task<Model.Korisnici> Authenticiraj(string username, string password)
-        {
-            return _korisniciService.GetByIdAsync(User.KorisnikId());
-        }
-
-        /// <summary>
-        /// Administrator kreira korisnika sa proizvoljnim ulogama. Neprijavljeni korisnik se registruje
-        /// kao Klijent i dobija email (preko RabbitMQ -> Subscriber) sa linkom za aktivaciju naloga.
-        /// </summary>
         [HttpPost]
         [AllowAnonymous]
         public Task<Model.Korisnici> Insert([FromBody] KorisniciInsertUpdateRequest request)
@@ -69,15 +58,13 @@ namespace TuristickaAgencija.WebAPI.Controllers
         [HttpPut("{id:int}")]
         public Task<Model.Korisnici> Update(int id, [FromBody] KorisniciInsertUpdateRequest request)
         {
-            // Administrator mijenja druge korisnike (uloge, status, lozinka bez stare lozinke).
             if (User.JeAdmin() && id != User.KorisnikId())
             {
                 return _korisniciService.UpdateAsync(id, request);
             }
 
-            // Svako (i administrator) svoj profil mijenja uz potvrdu stare lozinke.
             ProvjeriAdminIliVlasnik(id);
-            return _korisniciService.UpdateProfilAsync(id, request);
+            return _korisniciService.UpdateProfilAsync(id, request, User.SesijaId());
         }
 
         [HttpDelete("{id:int}")]

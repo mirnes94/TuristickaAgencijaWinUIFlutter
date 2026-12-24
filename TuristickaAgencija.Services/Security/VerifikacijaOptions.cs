@@ -3,17 +3,12 @@ using System.Text;
 
 namespace TuristickaAgencija.Services.Security
 {
-    /// <summary>
-    /// Konfiguracija za verifikaciju email adrese pri registraciji (sekcija "Verifikacija").
-    /// Token = HMAC-SHA256(korisnicko ime) sa tajnim kljucem iz konfiguracije, pa nije potrebna dodatna kolona u bazi.
-    /// </summary>
     public class VerifikacijaOptions
     {
         public const string Sekcija = "Verifikacija";
 
         public string Kljuc { get; set; }
 
-        /// <summary>Javna adresa API-ja koja ide u link u emailu, npr. http://localhost:5000</summary>
         public string ApiJavniUrl { get; set; } = "http://localhost:5000";
 
         public string KreirajToken(string korisnickoIme)

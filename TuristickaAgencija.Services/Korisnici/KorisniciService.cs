@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using TuristickaAgencija.Model;
 using TuristickaAgencija.Model.Messages;
 using TuristickaAgencija.Model.Request;
+using TuristickaAgencija.Services.Auth;
 using TuristickaAgencija.Services.Base;
 using TuristickaAgencija.Services.Database;
 using TuristickaAgencija.Services.Exceptions;
@@ -27,11 +28,6 @@ namespace TuristickaAgencija.Services.Korisnici
         {
             _messageProducer = messageProducer;
             _verifikacija = verifikacija.Value;
-        }
-
-        protected override IQueryable<Database.Korisnici> AddInclude(IQueryable<Database.Korisnici> query)
-        {
-            return query.Include(x => x.KorisniciUloge).ThenInclude(x => x.Uloga);
         }
 
         protected override IQueryable<Database.Korisnici> AddFilter(IQueryable<Database.Korisnici> query, KorisniciSearchRequest search)
@@ -60,10 +56,9 @@ namespace TuristickaAgencija.Services.Korisnici
             return query.OrderBy(x => x.Prezime).ThenBy(x => x.Ime);
         }
 
-        // ---------------- Kreiranje (administrator) ----------------
-
         protected override async Task BeforeInsertAsync(KorisniciInsertUpdateRequest request)
         {
+            ProvjeriLicnePodatke(request, obavezni: false);
             ValidirajNovuLozinku(request, obavezna: true);
             await ProvjeriJedinstvenostAsync(request, null);
 
@@ -77,6 +72,7 @@ namespace TuristickaAgencija.Services.Korisnici
         {
             entity.LozinkaSalt = PasswordHasher.GenerateSalt();
             entity.LozinkaHash = PasswordHasher.GenerateHash(entity.LozinkaSalt, request.Password);
+            entity.EmailPotvrdjen = true;
             entity.Status = request.Status;
 
             foreach (var ulogaId in request.Uloge.Distinct())
@@ -91,10 +87,9 @@ namespace TuristickaAgencija.Services.Korisnici
             return Task.CompletedTask;
         }
 
-        // ---------------- Izmjena (administrator) ----------------
-
         protected override async Task BeforeUpdateAsync(Database.Korisnici entity, KorisniciInsertUpdateRequest request)
         {
+            ProvjeriLicnePodatke(request, obavezni: false);
             ValidirajNovuLozinku(request, obavezna: false);
             await ProvjeriJedinstvenostAsync(request, entity.Id);
 
@@ -106,6 +101,12 @@ namespace TuristickaAgencija.Services.Korisnici
 
         protected override async Task OnUpdatingAsync(Database.Korisnici entity, KorisniciInsertUpdateRequest request)
         {
+            await Context.OpozoviSesijeAsync(entity.Id);
+
+            if (request.Status)
+            {
+                entity.EmailPotvrdjen = true;
+            }
             entity.Status = request.Status;
             PostaviLozinkuAkoJeUnesena(entity, request);
 
@@ -137,6 +138,10 @@ namespace TuristickaAgencija.Services.Korisnici
             Context.Ocjene.RemoveRange(await Context.Ocjene.Where(x => x.KorisnikId == entity.Id).ToListAsync());
             Context.Obavijesti.RemoveRange(await Context.Obavijesti.Where(x => x.KorisnikId == entity.Id).ToListAsync());
 
+            Context.ObavijestiProcitane.RemoveRange(await Context.ObavijestiProcitane
+                .Where(x => x.KorisnikId == entity.Id || x.Obavijest.KorisnikId == entity.Id).ToListAsync());
+            Context.KorisnikSesija.RemoveRange(await Context.KorisnikSesija.Where(x => x.KorisnikId == entity.Id).ToListAsync());
+            Context.ResetLozinke.RemoveRange(await Context.ResetLozinke.Where(x => x.KorisnikId == entity.Id).ToListAsync());
             var uloge = await Context.KorisniciUloge.Where(x => x.KorisnikId == entity.Id).ToListAsync();
             Context.KorisniciUloge.RemoveRange(uloge);
 
@@ -144,9 +149,7 @@ namespace TuristickaAgencija.Services.Korisnici
             Context.ListaZelja.RemoveRange(listaZelja);
         }
 
-        // ---------------- Profil (korisnik sam sebi) ----------------
-
-        public async Task<Model.Korisnici> UpdateProfilAsync(int id, KorisniciInsertUpdateRequest request)
+        public async Task<Model.Korisnici> UpdateProfilAsync(int id, KorisniciInsertUpdateRequest request, int sesijaId)
         {
             var entity = await Context.Korisnici.FindAsync(id);
             if (entity == null)
@@ -154,6 +157,7 @@ namespace TuristickaAgencija.Services.Korisnici
                 throw new NotFoundException("Korisnik ne postoji.");
             }
 
+            ProvjeriLicnePodatke(request, obavezni: await Context.KorisniciUloge.AnyAsync(x => x.KorisnikId == id && x.Uloga.Naziv == UlogeNazivi.Klijent));
             ValidirajNovuLozinku(request, obavezna: false);
             await ProvjeriJedinstvenostAsync(request, id);
 
@@ -168,16 +172,27 @@ namespace TuristickaAgencija.Services.Korisnici
             entity.Email = request.Email;
             entity.Telefon = request.Telefon;
             entity.KorisnickoIme = request.KorisnickoIme;
+            entity.Jmbg = request.Jmbg;
+            entity.DatumRodjenja = request.DatumRodjenja;
+            entity.MjestoRodjenja = request.MjestoRodjenja;
+            entity.Adresa = request.Adresa;
+            if (request.Slika != null && request.Slika.Length > 0)
+            {
+                entity.Slika = request.Slika;
+            }
             PostaviLozinkuAkoJeUnesena(entity, request);
+            if (!string.IsNullOrWhiteSpace(request.Password))
+            {
+                await Context.OpozoviSesijeAsync(id, osimSesije: sesijaId);
+            }
 
             await Context.SaveChangesAsync();
             return await GetByIdAsync(id);
         }
 
-        // ---------------- Registracija i verifikacija ----------------
-
         public async Task<Model.Korisnici> RegistrujAsync(KorisniciInsertUpdateRequest request)
         {
+            ProvjeriLicnePodatke(request, obavezni: true);
             ValidirajNovuLozinku(request, obavezna: true);
             await ProvjeriJedinstvenostAsync(request, null);
 
@@ -206,7 +221,8 @@ namespace TuristickaAgencija.Services.Korisnici
                 PrimalacIme = entity.Ime,
                 Naslov = "Potvrda registracije - Turistička agencija",
                 Sadrzaj = "Hvala na registraciji. Kliknite na link ispod kako biste aktivirali svoj nalog.",
-                Link = link
+                Link = link,
+                LinkTekst = "Aktiviraj nalog"
             });
 
             return await GetByIdAsync(entity.Id);
@@ -225,36 +241,39 @@ namespace TuristickaAgencija.Services.Korisnici
                 return false;
             }
 
+            if (user.EmailPotvrdjen)
+            {
+                return user.Status == true;
+            }
+
+            user.EmailPotvrdjen = true;
             user.Status = true;
             await Context.SaveChangesAsync();
             return true;
         }
 
-        // ---------------- Autentifikacija ----------------
-
-        public async Task<Model.Korisnici> AuthenticateAsync(string username, string password)
+        private static void ProvjeriLicnePodatke(KorisniciInsertUpdateRequest request, bool obavezni)
         {
-            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
+            request.Jmbg = string.IsNullOrWhiteSpace(request.Jmbg) ? null : request.Jmbg.Trim();
+
+            if (obavezni && (request.Jmbg == null || request.DatumRodjenja == null
+                             || string.IsNullOrWhiteSpace(request.MjestoRodjenja) || string.IsNullOrWhiteSpace(request.Adresa)))
             {
-                return null;
+                throw new UserException("JMBG, datum rođenja, mjesto rođenja i adresa su obavezni.");
             }
-
-            var user = await Context.Korisnici
-                .AsNoTracking()
-                .Include(x => x.KorisniciUloge).ThenInclude(x => x.Uloga)
-                .FirstOrDefaultAsync(x => x.KorisnickoIme == username);
-
-            if (user == null || user.Status != true)
+            if (request.DatumRodjenja >= DateTime.Today || request.DatumRodjenja < DateTime.Today.AddYears(-120))
             {
-                return null;
+                throw new UserException("Datum rođenja nije ispravan.");
             }
-
-            return PasswordHasher.Verify(password, user.LozinkaSalt, user.LozinkaHash)
-                ? Mapper.Map<Model.Korisnici>(user)
-                : null;
+            if (request.Jmbg != null && request.DatumRodjenja.HasValue)
+            {
+                var d = request.DatumRodjenja.Value;
+                if (!request.Jmbg.StartsWith($"{d:ddMM}{d.Year % 1000:000}"))
+                {
+                    throw new UserException("JMBG se ne podudara sa datumom rođenja.");
+                }
+            }
         }
-
-        // ---------------- Pomocne metode ----------------
 
         private static void ValidirajNovuLozinku(KorisniciInsertUpdateRequest request, bool obavezna)
         {
@@ -297,6 +316,10 @@ namespace TuristickaAgencija.Services.Korisnici
             if (await Context.Korisnici.AnyAsync(x => x.Email == request.Email && x.Id != id))
             {
                 throw new UserException("Email adresa je već registrovana.");
+            }
+            if (!string.IsNullOrEmpty(request.Jmbg) && await Context.Korisnici.AnyAsync(x => x.Jmbg == request.Jmbg && x.Id != id))
+            {
+                throw new UserException("Korisnik sa tim JMBG-om već postoji.");
             }
         }
     }

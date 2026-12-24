@@ -1,5 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace TuristickaAgencija.Model.Request
@@ -14,7 +12,7 @@ namespace TuristickaAgencija.Model.Request
         public string Opis { get; set; }
     }
 
-    public class UlogeSearchRequest
+    public class UlogeSearchRequest : BaseSearchRequest
     {
         public string Naziv { get; set; }
     }

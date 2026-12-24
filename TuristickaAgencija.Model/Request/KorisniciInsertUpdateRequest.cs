@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
@@ -26,11 +26,23 @@ namespace TuristickaAgencija.Model.Request
         [StringLength(50, MinimumLength = 4, ErrorMessage = "Korisnicko ime mora imati izmedju 4 i 50 znakova.")]
         public string KorisnickoIme { get; set; }
 
-        /// <summary>Obavezno pri kreiranju; pri izmjeni se mijenja samo ako je uneseno.</summary>
+        [RegularExpression(@"^\d{13}$", ErrorMessage = "JMBG mora imati tačno 13 cifara.")]
+        public string Jmbg { get; set; }
+
+        public DateTime? DatumRodjenja { get; set; }
+
+        [StringLength(100, MinimumLength = 2, ErrorMessage = "Mjesto rođenja mora imati između 2 i 100 znakova.")]
+        public string MjestoRodjenja { get; set; }
+
+        [StringLength(200, MinimumLength = 3, ErrorMessage = "Adresa mora imati između 3 i 200 znakova.")]
+        public string Adresa { get; set; }
+
+        [SlikaFormat]
+        public byte[] Slika { get; set; }
+
         public string Password { get; set; }
         public string PasswordConfirmation { get; set; }
 
-        /// <summary>Potrebno samo kada korisnik sam mijenja svoju lozinku.</summary>
         public string StaraLozinka { get; set; }
 
         public bool Status { get; set; }
