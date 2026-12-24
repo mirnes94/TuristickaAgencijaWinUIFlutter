@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 
 namespace TuristickaAgencija.Model
 {
@@ -14,6 +13,8 @@ namespace TuristickaAgencija.Model
         public string KorisnikImePrezime { get; set; }
         public string RezervacijaNaziv { get; set; }
         public string PutovanjeNaziv { get; set; }
+        public double? IznosUValuti { get; set; }
+        public string Valuta { get; set; }
         public string NacinPlacanja { get; set; }
 
         int? IKorisnikovZapis.VlasnikId => KorisnikId;

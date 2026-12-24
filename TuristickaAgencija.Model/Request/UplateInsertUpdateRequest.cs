@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 using System.ComponentModel.DataAnnotations;
 
 namespace TuristickaAgencija.Model.Request
@@ -16,7 +15,6 @@ namespace TuristickaAgencija.Model.Request
 
         public int KorisnikId { get; set; }
 
-        /// <summary>Obavezno za online uplatu klijenta - API provjerava kod Stripe-a da je placanje uspjelo.</summary>
         public string StripePaymentIntentId { get; set; }
     }
 }

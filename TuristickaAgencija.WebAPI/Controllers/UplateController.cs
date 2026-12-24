@@ -1,35 +1,69 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TuristickaAgencija.Model;
 using TuristickaAgencija.Model.Request;
+using TuristickaAgencija.Services.Exceptions;
 using TuristickaAgencija.Services.Placanje;
 using TuristickaAgencija.Services.Uplate;
 using TuristickaAgencija.WebAPI.Security;
 
 namespace TuristickaAgencija.WebAPI.Controllers
 {
-    public class UplateController : KorisnikovCRUDController<Model.Uplate, UplateSearchRequest, UplateInsertUpdateRequest>
+    [ApiController]
+    [Route("api/[controller]")]
+    [Authorize]
+    public class UplateController : ControllerBase
     {
-        private readonly IPlacanjeService _placanjeService;
+        private readonly IUplateService _service;
+        private readonly IPlacanjeService _placanje;
 
-        public UplateController(IUplateService service, IPlacanjeService placanjeService) : base(service)
+        public UplateController(IUplateService service, IPlacanjeService placanje)
         {
-            _placanjeService = placanjeService;
+            _service = service;
+            _placanje = placanje;
         }
 
-        /// <summary>
-        /// Online placanje (mobilna aplikacija): Stripe PaymentIntent se kreira na serveru,
-        /// pa tajni Stripe kljuc ostaje u konfiguraciji API-ja (.env), a ne u aplikaciji.
-        /// </summary>
-        /// <summary>Klijent moze evidentirati samo uplatu koja je stvarno placena preko Stripe-a.</summary>
-        protected override async Task ProvjeriUnosKlijentaAsync(UplateInsertUpdateRequest request)
+        [HttpGet]
+        public Task<PageResult<Model.Uplate>> Get([FromQuery] UplateSearchRequest search)
         {
-            await _placanjeService.ProvjeriPlacanjeAsync(request.StripePaymentIntentId, request.Iznos, request.KorisnikId);
-            request.Datum = DateTime.Now;
+            if (!User.JeAdmin())
+            {
+                search.KorisnikId = User.KorisnikId();
+            }
+            return _service.GetAsync(search);
+        }
+
+        [HttpGet("{id:int}")]
+        public async Task<Model.Uplate> GetById(int id)
+        {
+            var uplata = await _service.GetByIdAsync(id);
+            if (!User.JeAdmin() && uplata.KorisnikId != User.KorisnikId())
+            {
+                throw new ForbiddenException("Nemate pravo pristupa ovom zapisu.");
+            }
+            return uplata;
+        }
+
+        [HttpPost]
+        public Task<Model.Uplate> Insert([FromBody] UplateInsertUpdateRequest request)
+        {
+            return User.JeAdmin()
+                ? _service.EvidentirajUPoslovniciAsync(request)
+                : _service.EvidentirajOnlineAsync(request, User.KorisnikId());
         }
 
         [HttpPost("PaymentIntent")]
         public Task<PaymentIntentOdgovor> PaymentIntent([FromBody] PaymentIntentRequest request)
         {
-            return _placanjeService.KreirajPaymentIntentAsync(request, User.KorisnikId(), User.JeAdmin());
+            return _placanje.KreirajPaymentIntentAsync(request, User.KorisnikId());
+        }
+
+        [HttpDelete("{id:int}")]
+        [Authorize(Roles = UlogeNazivi.Admin)]
+        public async Task<IActionResult> Storniraj(int id)
+        {
+            await _service.StornirajAsync(id, User.KorisnikId());
+            return NoContent();
         }
     }
 }
