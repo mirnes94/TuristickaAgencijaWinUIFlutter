@@ -1,29 +1,5 @@
 namespace TuristickaAgencija.Services.RecommenderService
 {
-    /// <summary>
-    /// User-based collaborative filtering (KNN + Pearsonova korelacija), prema predavanju
-    /// "RSII P9 - Sistemi preporuke" i opisu iz prijave seminarskog rada.
-    ///
-    /// 1) Slicnost dva korisnika a i b racuna se Pearsonovom korelacijom SAMO nad putovanjima
-    ///    koja su oba ocijenila (P = zajednicki ocijenjena putovanja):
-    ///
-    ///                 SUM_p (o_a,p - o_a)(o_b,p - o_b)
-    ///    sim(a,b) = -----------------------------------------------
-    ///               sqrt(SUM_p (o_a,p - o_a)^2) * sqrt(SUM_p (o_b,p - o_b)^2)
-    ///
-    ///    gdje su o_a i o_b prosjecne ocjene korisnika nad tim zajednickim putovanjima.
-    ///
-    /// 2) Zadrzava se K najslicnijih korisnika (K-najblizih susjeda) sa pozitivnom slicnoscu i
-    ///    minimalnim brojem zajednickih ocjena (da 1-2 slucajne ocjene ne daju slicnost 1.0).
-    ///
-    /// 3) Predvidjena ocjena za putovanje p koje korisnik a nije ocijenio:
-    ///
-    ///    pred(a,p) = o_a + SUM_n sim(a,n) * (o_n,p - o_n) / SUM_n |sim(a,n)|
-    ///
-    ///    preko susjeda n koji su ocijenili p. Putovanja se sortiraju po predvidjenoj ocjeni.
-    ///
-    /// Klasa je cista (bez baze) kako bi se mogla lako testirati i objasniti.
-    /// </summary>
     public static class UserBasedCollaborativeFiltering
     {
         public sealed class Susjed
@@ -32,29 +8,24 @@ namespace TuristickaAgencija.Services.RecommenderService
             public double Slicnost { get; init; }
             public int ZajednickihOcjena { get; init; }
 
-            /// <summary>Prosjek ocjena susjeda nad putovanjima zajednickim sa ciljnim korisnikom (o_n iz formule).</summary>
             public double ProsjekSusjeda { get; init; }
         }
 
         public sealed class Predikcija
         {
-            public int PutovanjeId { get; init; }
+            public int DestinacijaId { get; init; }
             public double PredvidjenaOcjena { get; init; }
             public int BrojSusjeda { get; init; }
         }
 
-        /// <summary>
-        /// Gradi matricu korisnik -> (putovanje -> ocjena). Ako postoji vise ocjena istog korisnika
-        /// za isto putovanje, uzima se njihov prosjek.
-        /// </summary>
         public static Dictionary<int, Dictionary<int, double>> KreirajMatricu(
-            IEnumerable<(int KorisnikId, int PutovanjeId, double Ocjena)> ocjene)
+            IEnumerable<(int KorisnikId, int DestinacijaId, double Ocjena)> ocjene)
         {
             return ocjene
                 .GroupBy(x => x.KorisnikId)
                 .ToDictionary(
                     g => g.Key,
-                    g => g.GroupBy(x => x.PutovanjeId).ToDictionary(p => p.Key, p => p.Average(x => x.Ocjena)));
+                    g => g.GroupBy(x => x.DestinacijaId).ToDictionary(p => p.Key, p => p.Average(x => x.Ocjena)));
         }
 
         public static (double Slicnost, int Zajednickih, double ProsjekA, double ProsjekB) PearsonSlicnost(
@@ -84,7 +55,6 @@ namespace TuristickaAgencija.Services.RecommenderService
             var nazivnik = Math.Sqrt(sumaA) * Math.Sqrt(sumaB);
             if (nazivnik == 0)
             {
-                // Neko od njih je dao sve iste ocjene -> korelacija nije definisana.
                 return (0, n, prosjekA, prosjekB);
             }
 
@@ -145,18 +115,18 @@ namespace TuristickaAgencija.Services.RecommenderService
 
             var prosjekKorisnika = ocjeneKorisnika.Values.Average();
 
-            foreach (var putovanjeId in kandidati.Distinct())
+            foreach (var destinacijaId in kandidati.Distinct())
             {
-                if (ocjeneKorisnika.ContainsKey(putovanjeId))
+                if (ocjeneKorisnika.ContainsKey(destinacijaId))
                 {
-                    continue; // vec ocijenjeno -> nema smisla preporucivati
+                    continue;
                 }
 
                 double brojnik = 0, nazivnik = 0;
                 var broj = 0;
                 foreach (var susjed in susjedi)
                 {
-                    if (!matrica[susjed.KorisnikId].TryGetValue(putovanjeId, out var ocjenaSusjeda))
+                    if (!matrica[susjed.KorisnikId].TryGetValue(destinacijaId, out var ocjenaSusjeda))
                     {
                         continue;
                     }
@@ -174,7 +144,7 @@ namespace TuristickaAgencija.Services.RecommenderService
                 var predikcija = Math.Clamp(prosjekKorisnika + brojnik / nazivnik, 1, 5);
                 rezultat.Add(new Predikcija
                 {
-                    PutovanjeId = putovanjeId,
+                    DestinacijaId = destinacijaId,
                     PredvidjenaOcjena = Math.Round(predikcija, 2),
                     BrojSusjeda = broj
                 });

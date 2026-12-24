@@ -1,22 +1,17 @@
-﻿using System;
 using System.Collections.Generic;
 
 namespace TuristickaAgencija.Model.Preporuke
 {
-    /// <summary>
-    /// Rezultat user-based collaborative filtering algoritma za jedno putovanje.
-    /// </summary>
     public class PreporucenoPutovanje
     {
         public Putovanja Putovanje { get; set; }
 
-        /// <summary>Predvidjena ocjena (1-5) koju bi korisnik dao putovanju.</summary>
         public double PredvidjenaOcjena { get; set; }
 
-        /// <summary>Broj slicnih korisnika (susjeda) koji su ocijenili ovo putovanje.</summary>
         public int BrojSusjeda { get; set; }
 
-        /// <summary>"Kolaborativno" (CF predikcija) ili "Popularno" (rezervna preporuka kad nema dovoljno podataka).</summary>
+        public string Objasnjenje { get; set; }
+
         public string Izvor { get; set; }
     }
 

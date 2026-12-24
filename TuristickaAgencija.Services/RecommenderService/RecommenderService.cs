@@ -1,4 +1,6 @@
+using System.Globalization;
 using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using TuristickaAgencija.Model;
@@ -8,11 +10,6 @@ using TuristickaAgencija.Services.Exceptions;
 
 namespace TuristickaAgencija.Services.RecommenderService
 {
-    /// <summary>
-    /// Sistem preporuke putovanja: user-based collaborative filtering (vidi UserBasedCollaborativeFiltering).
-    /// Ako korisnik jos nema dovoljno ocjena (cold start) ili nema slicnih korisnika, preporuka se
-    /// dopunjava najbolje ocijenjenim buducim putovanjima ("Popularno").
-    /// </summary>
     public class RecommenderService : IRecommenderService
     {
         public const string IzvorKolaborativno = "Kolaborativno";
@@ -29,12 +26,6 @@ namespace TuristickaAgencija.Services.RecommenderService
             _options = options.Value;
         }
 
-        public async Task<List<Model.Putovanja>> PreporucenaPutovanjaAsync(int korisnikId, int? brojPreporuka = null, int? iskljuciPutovanjeId = null)
-        {
-            var rezultat = await PreporuciAsync(korisnikId, brojPreporuka, iskljuciPutovanjeId);
-            return rezultat.Preporuke.Select(x => x.Putovanje).ToList();
-        }
-
         public async Task<PreporukaRezultat> PreporuciAsync(int korisnikId, int? brojPreporuka = null, int? iskljuciPutovanjeId = null)
         {
             var korisnik = await _context.Korisnici.AsNoTracking().FirstOrDefaultAsync(x => x.Id == korisnikId);
@@ -49,73 +40,61 @@ namespace TuristickaAgencija.Services.RecommenderService
                 broj = _options.BrojPreporuka;
             }
 
-            // 1) Matrica ocjena korisnik x putovanje
             var ocjene = await _context.Ocjene
                 .AsNoTracking()
-                .Select(x => new { x.KorisnikId, x.PutovanjeId, x.Ocjena })
+                .Where(x => x.Putovanje.GradId != null)
+                .Select(x => new { x.KorisnikId, DestinacijaId = x.Putovanje.GradId.Value, x.Ocjena })
                 .ToListAsync();
 
             var matrica = UserBasedCollaborativeFiltering.KreirajMatricu(
-                ocjene.Select(x => (x.KorisnikId, x.PutovanjeId, (double)x.Ocjena)));
+                ocjene.Select(x => (x.KorisnikId, x.DestinacijaId, (double)x.Ocjena)));
+            matrica.TryGetValue(korisnikId, out var mojeOcjene);
 
-            // 2) Kandidati: buduca putovanja koja korisnik nije ocijenio niti rezervisao
-            var danas = DateTime.Today;
-            var rezervisana = await _context.Rezervacija
+            var najranijiPolazak = DateTime.Now.AddHours(PravilaRezervacije.RokZaUplatuSati);
+            var rezervisane = await _context.Rezervacija
                 .AsNoTracking()
-                .Where(x => x.KorisnikId == korisnikId && x.Status != StatusRezervacije.Otkazano && x.PutovanjeId != null)
-                .Select(x => x.PutovanjeId.Value)
+                .Where(x => x.KorisnikId == korisnikId && x.Status != StatusRezervacije.Otkazano && x.Putovanje.GradId != null)
+                .Select(x => x.Putovanje.GradId.Value)
                 .ToListAsync();
 
-            var ocijenjena = matrica.TryGetValue(korisnikId, out var mojeOcjene)
-                ? mojeOcjene.Keys.ToHashSet()
-                : new HashSet<int>();
-
-            var kandidati = await _context.Putovanja
+            var termini = (await _context.Putovanja
                 .AsNoTracking()
-                .Where(x => x.DatumPolaska >= danas)
-                .Select(x => x.Id)
-                .ToListAsync();
+                .Where(x => x.DatumPolaska > najranijiPolazak && x.GradId != null && x.Id != iskljuciPutovanjeId)
+                .OrderBy(x => x.DatumPolaska).ThenBy(x => x.Id)
+                .Select(x => new { x.Id, DestinacijaId = x.GradId.Value })
+                .ToListAsync())
+                .GroupBy(x => x.DestinacijaId)
+                .ToDictionary(g => g.Key, g => g.First().Id);
 
-            kandidati = kandidati
-                .Where(id => !ocijenjena.Contains(id) && !rezervisana.Contains(id) && id != iskljuciPutovanjeId)
+            var kandidati = termini.Keys
+                .Where(id => mojeOcjene?.ContainsKey(id) != true && !rezervisane.Contains(id))
                 .ToList();
 
-            // 3) KNN susjedi + predikcija
             var susjedi = UserBasedCollaborativeFiltering.NadjiSusjede(
                 korisnikId, matrica, _options.BrojSusjeda, _options.MinZajednickihOcjena, _options.MinSlicnost);
 
             var predikcije = UserBasedCollaborativeFiltering.Predvidi(korisnikId, matrica, susjedi, kandidati)
-                .Where(x => x.PredvidjenaOcjena >= 3) // ne preporucujemo ono za sta predvidjamo nisku ocjenu
+                .Where(x => x.PredvidjenaOcjena >= 3)
                 .Take(broj)
                 .ToList();
 
-            // 4) Dopuna popularnim putovanjima (cold start)
-            var popularna = new List<(int PutovanjeId, double Prosjek)>();
-            if (predikcije.Count < broj)
-            {
-                var vecPreporuceno = predikcije.Select(x => x.PutovanjeId).ToHashSet();
-                popularna = kandidati
-                    .Where(id => !vecPreporuceno.Contains(id))
-                    .Select(id => (PutovanjeId: id, Prosjek: ProsjekPutovanja(matrica, id)))
-                    .OrderByDescending(x => x.Prosjek)
-                    .Take(broj - predikcije.Count)
-                    .ToList();
-            }
+            var popularne = kandidati
+                .Where(id => predikcije.All(p => p.DestinacijaId != id))
+                .Select(id => (DestinacijaId: id, Prosjek: ProsjekDestinacije(matrica, id)))
+                .OrderByDescending(x => x.Prosjek)
+                .Take(broj - predikcije.Count)
+                .ToList();
 
-            // 5) Ucitavanje putovanja i mapiranje u DTO
-            var ids = predikcije.Select(x => x.PutovanjeId).Concat(popularna.Select(x => x.PutovanjeId)).ToList();
+            var ids = predikcije.Select(x => termini[x.DestinacijaId])
+                .Concat(popularne.Select(x => termini[x.DestinacijaId]))
+                .ToList();
             var putovanja = await _context.Putovanja
                 .AsNoTracking()
-                .Include(x => x.Grad)
-                .Include(x => x.Smjestaj)
-                .Include(x => x.Prevoz).ThenInclude(x => x.Firma)
-                .Include(x => x.Ocjene)
-                .Include(x => x.VodiciPutovanja).ThenInclude(x => x.Vodic)
-                .AsSplitQuery()
                 .Where(x => ids.Contains(x.Id))
-                .ToListAsync();
-
-            var putovanjaDto = putovanja.ToDictionary(x => x.Id, x => _mapper.Map<Model.Putovanja>(x));
+                .OrderBy(x => x.Id)
+                .ProjectTo<Model.Putovanja>(_mapper.ConfigurationProvider)
+                .AsSplitQuery()
+                .ToDictionaryAsync(x => x.Id);
 
             var susjediIds = susjedi.Select(s => s.KorisnikId).ToList();
             var korisniciImena = await _context.Korisnici
@@ -138,38 +117,47 @@ namespace TuristickaAgencija.Services.RecommenderService
                 }).ToList()
             };
 
-            foreach (var p in predikcije.Where(p => putovanjaDto.ContainsKey(p.PutovanjeId)))
+            foreach (var p in predikcije)
             {
+                var putovanje = putovanja[termini[p.DestinacijaId]];
                 rezultat.Preporuke.Add(new PreporucenoPutovanje
                 {
-                    Putovanje = putovanjaDto[p.PutovanjeId],
+                    Putovanje = putovanje,
                     PredvidjenaOcjena = p.PredvidjenaOcjena,
                     BrojSusjeda = p.BrojSusjeda,
-                    Izvor = IzvorKolaborativno
+                    Izvor = IzvorKolaborativno,
+                    Objasnjenje = $"Klijenti koji ocjenjuju slično kao vi ocijenili su destinaciju {putovanje.GradNaziv} " +
+                                  $"(njih {p.BrojSusjeda}). Procjenjujemo da biste joj dali ocjenu {p.PredvidjenaOcjena.ToString("0.0", Format)}."
                 });
             }
 
-            foreach (var p in popularna.Where(p => putovanjaDto.ContainsKey(p.PutovanjeId)))
+            foreach (var p in popularne)
             {
+                var putovanje = putovanja[termini[p.DestinacijaId]];
                 rezultat.Preporuke.Add(new PreporucenoPutovanje
                 {
-                    Putovanje = putovanjaDto[p.PutovanjeId],
+                    Putovanje = putovanje,
                     PredvidjenaOcjena = Math.Round(p.Prosjek, 2),
                     BrojSusjeda = 0,
-                    Izvor = IzvorPopularno
+                    Izvor = IzvorPopularno,
+                    Objasnjenje = p.Prosjek > 0
+                        ? $"Popularno kod ostalih klijenata: destinacija {putovanje.GradNaziv} ima prosječnu ocjenu {p.Prosjek.ToString("0.0", Format)}."
+                        : $"{putovanje.GradNaziv} je destinacija koju još niko nije ocijenio - budite prvi."
                 });
             }
 
             return rezultat;
         }
 
-        private static double ProsjekPutovanja(Dictionary<int, Dictionary<int, double>> matrica, int putovanjeId)
+        private static readonly CultureInfo Format = CultureInfo.GetCultureInfo("de-DE");
+
+        private static double ProsjekDestinacije(Dictionary<int, Dictionary<int, double>> matrica, int destinacijaId)
         {
-            var ocjene = matrica.Values
-                .Where(x => x.ContainsKey(putovanjeId))
-                .Select(x => x[putovanjeId])
-                .ToList();
-            return ocjene.Count > 0 ? ocjene.Average() : 0;
+            return matrica.Values
+                .Where(x => x.ContainsKey(destinacijaId))
+                .Select(x => x[destinacijaId])
+                .DefaultIfEmpty(0)
+                .Average();
         }
     }
 }

@@ -19,24 +19,18 @@ namespace TuristickaAgencija.WebAPI.Controllers
             _service = service;
         }
 
-        /// <summary>Preporuke za prijavljenog korisnika (mobilna aplikacija - pocetna stranica).</summary>
         [HttpGet("Moje")]
-        public Task<List<Model.Putovanja>> Moje([FromQuery] int? broj)
+        public async Task<List<PreporucenoPutovanje>> Moje([FromQuery] int? broj)
         {
-            return _service.PreporucenaPutovanjaAsync(User.KorisnikId(), broj);
+            return (await _service.PreporuciAsync(User.KorisnikId(), broj)).Preporuke;
         }
 
-        /// <summary>
-        /// Zadrzano zbog kompatibilnosti sa mobilnom aplikacijom (detalji putovanja -> "Preporuceno za vas").
-        /// Vraca preporuke za prijavljenog korisnika, bez putovanja koje trenutno gleda.
-        /// </summary>
         [HttpGet("GetRecommendedPutovanja/{putovanjeId:int}")]
-        public Task<List<Model.Putovanja>> GetRecommendedPutovanja(int putovanjeId)
+        public async Task<List<PreporucenoPutovanje>> GetRecommendedPutovanja(int putovanjeId)
         {
-            return _service.PreporucenaPutovanjaAsync(User.KorisnikId(), null, putovanjeId);
+            return (await _service.PreporuciAsync(User.KorisnikId(), null, putovanjeId)).Preporuke;
         }
 
-        /// <summary>Detaljan rezultat algoritma (slicni korisnici + predvidjene ocjene) - desktop aplikacija.</summary>
         [HttpGet("Korisnik/{korisnikId:int}")]
         [Authorize(Roles = UlogeNazivi.Admin)]
         public Task<PreporukaRezultat> ZaKorisnika(int korisnikId, [FromQuery] int? broj)
