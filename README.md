@@ -1,20 +1,5 @@
 # Turistička agencija – seminarski rad (Razvoj softvera II)
 
-## Arhitektura
-
-| Projekat | Opis |
-|---|---|
-| `TuristickaAgencija.Model` | DTO modeli, request/search klase i poruke za RabbitMQ (dijele ih API i Subscriber) |
-| `TuristickaAgencija.Services` | EF Core (SQL Server), poslovna logika, sistem preporuke, slanje poruka na RabbitMQ |
-| `TuristickaAgencija.WebAPI` | **Glavni servis** – REST API za desktop i mobilnu aplikaciju |
-| `TuristickaAgencija.Subscriber` | **Pomoćni servis** – sluša RabbitMQ i šalje email notifikacije (registracija, obavijesti, rezervacije, uplate) |
-| `UI/turisticka_agencija_admin` | Flutter **desktop** aplikacija (administrator) |
-| `UI/turisticka_agencija_mobile` | Flutter **mobilna** aplikacija (klijent) |
-
-Komunikacija: `WebAPI → RabbitMQ (red turisticka-agencija.notifikacije) → Subscriber → SMTP (Mailpit)`.
-
-Sva konfiguracija za Docker je na jednom mjestu – u fajlu `.env` (connection string, RabbitMQ, SMTP, Stripe, parametri preporuke).
-
 ## Pokretanje
 
 ### 1. Backend (Docker)
@@ -33,7 +18,8 @@ docker compose up --build
 | SQL Server | `localhost,1401` (sa / lozinka iz `.env`), baza `210290` |
 
 Baza i testni podaci se kreiraju automatski pri prvom pokretanju API-ja.
-Ako je baza ranije kreirana starijom verzijom, obrisati je sa `docker compose down -v` pa ponovo pokrenuti.
+Ako je baza ranije kreirana starijom verzijom, obrisati je sa `docker compose down -v` pa ponovo pokrenuti. (Komanda briše sve podatke u bazi.)
+Kada se promijeni `.env.zip`, ponovo ga raspakovati: bez ključa `Jwt__Kljuc` API se u produkcijskom okruženju ne pokreće.
 
 ### 2. Desktop aplikacija (Windows)
 
@@ -66,17 +52,7 @@ Mobilna verzija:
 Ostali testni klijenti (lozinka `test`): `mmeho`, `ssuljo`, `mmujo`, `kmujic`, `lejlah`, `eminak`, `harisb`, `adnano`, `selmad`, `tarikm`, `aidas`.
 
 Stripe testna kartica: `4242 4242 4242 4242`, CVC bilo koja 3 broja, datum bilo koji budući.
-Stripe PaymentIntent kreira API (ključevi su u `.env`), a API nakon plaćanja kod Stripe-a provjerava da je uplata uspjela prije nego što je evidentira.
 
-## Sistem preporuke
+Cijene su u KM, a kartica se naplaćuje u USD jer Stripe testni nalog ne radi sa KM.
 
-User-based collaborative filtering (Pearsonova korelacija + K najbližih susjeda). Opis: `recommender-dokumentacija.pdf`.
-
-## Mikroservisi
-
-- Glavni servis (`TuristickaAgencija.WebAPI`) šalje poruke na RabbitMQ kada se:
-  - korisnik registruje (email sa linkom za aktivaciju naloga),
-  - objavi obavijest,
-  - kreira ili promijeni status rezervacije,
-  - evidentira uplata.
-- Pomoćni servis (`TuristickaAgencija.Subscriber`) je zaseban projekat i kontejner. Prima te poruke i šalje email preko SMTP-a. Poslani emailovi se vide u Mailpit-u.
+Opis sistema preporuke: [recommender-dokumentacija.md](docs/recommender-dokumentacija.md)
