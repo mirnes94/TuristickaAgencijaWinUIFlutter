@@ -42,7 +42,7 @@ class Putovanje {
     required this.vodiciImena,
   });
 
-  String? get slika => imaSliku ? 'api/Putovanja//Slika' : null;
+  String? get slika => imaSliku ? 'api/Putovanja/$id/Slika' : null;
 
   factory Putovanje.fromJson(Map<String, dynamic> json) => Putovanje(
     id: toInt(json['id']),

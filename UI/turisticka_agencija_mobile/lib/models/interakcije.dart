@@ -82,7 +82,7 @@ class Obavijest {
     this.procitana = false,
   });
 
-  String? get slika => imaSliku ? 'api/Obavijesti//Slika' : null;
+  String? get slika => imaSliku ? 'api/Obavijesti/$id/Slika' : null;
 
   factory Obavijest.fromJson(Map<String, dynamic> json) => Obavijest(
     id: toInt(json['id']),

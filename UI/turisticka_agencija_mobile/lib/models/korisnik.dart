@@ -35,7 +35,7 @@ class Korisnik {
   });
 
   String get imePrezime => '$ime $prezime';
-  String? get slika => imaSliku ? 'api/Korisnici//Slika' : null;
+  String? get slika => imaSliku ? 'api/Korisnici/$id/Slika' : null;
 
   factory Korisnik.fromJson(Map<String, dynamic> json) => Korisnik(
     id: toInt(json['id']),
